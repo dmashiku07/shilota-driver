@@ -10,6 +10,10 @@ if (secretsFile.exists()) {
     }
 }
 def googleMapsApiKey = secretsProperties.getProperty("API_KEY", "")
+// Keep staging as the default for ordinary dev builds. A controlled test build
+// can point at DigitalOcean without changing tracked source:
+// ./gradlew :app:assembleDebug -PshilotaServerHost=shilota.tz
+def shilotaServerHost = (project.findProperty("shilotaServerHost") ?: "shilota-admin-production.up.railway.app").toString()
 
 android {
 
@@ -36,6 +40,7 @@ android {
         multiDexEnabled true
         manifestPlaceholders = [API_KEY: googleMapsApiKey]
         buildConfigField "String", "API_KEY", "\"${googleMapsApiKey}\""
+        buildConfigField "String", "SHILOTA_SERVER_HOST", "\"${shilotaServerHost}\""
     }
     buildTypes {
         release {

@@ -1,5 +1,7 @@
 package com.driver.utils;
 
+import com.driver.cabiappdriver.BuildConfig;
+
 /**
  * Created by hitasoft on 12/3/18.
  */
@@ -10,14 +12,13 @@ public class Constants {
 
     /*
      * SERVER SELECTION
-     * Set USE_STAGING = true and fill in STAGING_HOST to point this build at the
-     * Railway staging server. Set USE_STAGING = false before any production build.
-     * STAGING_HOST is the host only: no https://, no trailing slash, no port.
+     * The default dev build targets Railway staging. A controlled DigitalOcean
+     * test build supplies -PshilotaServerHost=shilota.tz at build time instead
+     * of changing source or accidentally repointing a staging APK.
      */
-    public static final boolean USE_STAGING = true;
     public static final String STAGING_HOST = "shilota-admin-production.up.railway.app";
     public static final String PRODUCTION_HOST = "shilota.tz";
-    public static final String SERVER_HOST = USE_STAGING ? STAGING_HOST : PRODUCTION_HOST;
+    public static final String SERVER_HOST = BuildConfig.SHILOTA_SERVER_HOST;
 
     /* aligned with rider app */
     public static final String BASE_URL = "https://" + SERVER_HOST + "/";
