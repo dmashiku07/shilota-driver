@@ -637,17 +637,25 @@ public class MapsActivity extends FragmentActivity implements OnMapReadyCallback
         if (mSocket == null || location == null || GetSet.getUserId() == null) {
             return;
         }
+        String rideId = rideData == null ? null : rideData.get(Constants.TAG_ONRIDE_ID);
+        String authToken = GetSet.getToken();
+        if (rideId == null || rideId.trim().isEmpty() || authToken == null || authToken.trim().isEmpty()) {
+            return;
+        }
         try {
             if (!mSocket.connected()) {
                 mSocket.connect();
             }
             JSONObject jsonObject = new JSONObject();
-            jsonObject.put("user_id", GetSet.getUserId().trim());
+            // The backend derives the driver identity from this signed token and
+            // verifies the driver is assigned to this active ride.
+            jsonObject.put("auth_token", authToken);
+            jsonObject.put("ride_id", rideId.trim());
             jsonObject.put("location", "");
             jsonObject.put("lat", String.valueOf(location.getLatitude()));
             jsonObject.put("lng", String.valueOf(location.getLongitude()));
-            mSocket.emit("sharelocation", jsonObject);
-            Log.v(TAG, "Ride shareLocation: " + jsonObject.toString());
+            mSocket.emit("share-ride-location", jsonObject);
+            Log.v(TAG, "Shared authenticated location for ride " + rideId);
         } catch (JSONException e) {
             Log.e(TAG, "Unable to share ride location", e);
         }
