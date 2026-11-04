@@ -3,6 +3,7 @@ package com.driver.cabiappdriver;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
+import androidx.appcompat.app.AlertDialog;
 import android.util.Log;
 import android.view.View;
 import android.widget.ImageView;
@@ -110,16 +111,11 @@ public class SosAlert extends BaseActivity implements View.OnClickListener {
                 }
             });
         } else if (id == R.id.alertEmergency) {
-            if (emergencyList.size() < 2) {
-                Toast.makeText(getApplicationContext(), getString(R.string.emergency_contact_minimum), Toast.LENGTH_SHORT).show();
+            if (emergencyList.isEmpty()) {
+                Toast.makeText(getApplicationContext(), "Please add an emergency contact first", Toast.LENGTH_SHORT).show();
                 return;
             }
-            sendSosAlert("Driver alerted emergency contacts", "emergency_contact", new Runnable() {
-                @Override
-                public void run() {
-                    alertEmergencyContacts();
-                }
-            });
+            selectAndCallEmergencyContact();
         }
     }
 
@@ -134,20 +130,45 @@ public class SosAlert extends BaseActivity implements View.OnClickListener {
         startActivity(intent);
     }
 
-    private void alertEmergencyContacts() {
-        String emergency = "";
+    private void selectAndCallEmergencyContact() {
+        final String[] labels = new String[emergencyList.size()];
         for (int i = 0; i < emergencyList.size(); i++) {
-            if (i == 0)
-                emergency = emergencyList.get(i).phone_no;
-            else
-                emergency = emergency + "," + emergencyList.get(i).phone_no;
+            ProfileData.EmergencyContact contact = emergencyList.get(i);
+            String name = contact.name == null || contact.name.trim().isEmpty() ? "Emergency contact" : contact.name.trim();
+            labels[i] = name + "  " + (contact.phone_no == null ? "" : contact.phone_no);
         }
-        Intent smsIntent = new Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:" + emergency));
-        smsIntent.putExtra("sms_body", "Emergency: MyLocation: https://www.google.com/maps/?q=" + mylat + "," + mylon);
-        startActivity(smsIntent);
+
+        new AlertDialog.Builder(this)
+                .setTitle("Call emergency contact")
+                .setItems(labels, (dialog, which) -> {
+                    final String phoneNumber = emergencyList.get(which).phone_no == null ? "" : emergencyList.get(which).phone_no.trim();
+                    if (phoneNumber.isEmpty()) {
+                        Toast.makeText(getApplicationContext(), "This emergency contact has no phone number", Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    sendSosAlert("Driver opened an emergency contact call", "emergency_contact", phoneNumber, new Runnable() {
+                        @Override
+                        public void run() {
+                            openDialer(phoneNumber);
+                        }
+                    });
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
+    private void openDialer(String phoneNumber) {
+        Intent intent = new Intent(Intent.ACTION_DIAL);
+        intent.setData(Uri.parse("tel:" + Uri.encode(phoneNumber)));
+        startActivity(intent);
     }
 
     private void sendSosAlert(String message, String actionType, final Runnable afterSend) {
+        String policeNumber = Constants.emergencycontact == null ? "" : Constants.emergencycontact.trim();
+        sendSosAlert(message, actionType, policeNumber.length() == 0 ? FALLBACK_POLICE_NUMBER : policeNumber, afterSend);
+    }
+
+    private void sendSosAlert(String message, String actionType, String contactTarget, final Runnable afterSend) {
         HashMap<String, String> map = new HashMap<>();
         map.put("user_id", GetSet.getUserId());
         map.put("lat", String.valueOf(mylat));
@@ -155,8 +176,7 @@ public class SosAlert extends BaseActivity implements View.OnClickListener {
         map.put("ride_id", onrideId == null ? "" : onrideId);
         map.put("message", message);
         map.put("action_type", actionType);
-        String policeNumber = Constants.emergencycontact == null ? "" : Constants.emergencycontact.trim();
-        map.put("contact_target", "police".equals(actionType) ? (policeNumber.length() == 0 ? FALLBACK_POLICE_NUMBER : policeNumber) : "emergency_contacts");
+        map.put("contact_target", contactTarget);
 
         Call<Map<String, String>> call = apiInterface.sosAlert(GetSet.getToken(), map);
         call.enqueue(new Callback<Map<String, String>>() {
