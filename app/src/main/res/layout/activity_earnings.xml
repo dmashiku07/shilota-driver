@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/driver_canvas">
+
+    <com.google.android.material.appbar.AppBarLayout
+        android:id="@+id/appBar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/white"
+        android:elevation="0dp">
+        <androidx.appcompat.widget.Toolbar
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            app:contentInsetStart="10dp">
+            <include layout="@layout/actionbar_layout" android:layout_width="48dp" android:layout_height="match_parent" />
+            <TextView
+                android:id="@+id/title"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:gravity="center_vertical"
+                android:paddingStart="12dp"
+                android:text="Earnings &amp; Payouts"
+                android:textColor="@color/textPrimary"
+                android:textSize="@dimen/driver_type_heading"
+                android:textStyle="bold" />
+        </androidx.appcompat.widget.Toolbar>
+    </com.google.android.material.appbar.AppBarLayout>
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_below="@id/appBar"
+        android:fillViewport="true">
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="16dp">
+            <TextView android:id="@+id/rangeLabel" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Today" android:textColor="@color/textsecondary" android:textSize="@dimen/driver_type_body" />
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:orientation="horizontal">
+                <TextView android:id="@+id/todayButton" android:layout_width="0dp" android:layout_height="44dp" android:layout_weight="1" android:layout_marginEnd="4dp" android:background="@drawable/primary_bg" android:gravity="center" android:text="Today" android:textColor="@color/white" />
+                <TextView android:id="@+id/weekButton" android:layout_width="0dp" android:layout_height="44dp" android:layout_weight="1" android:layout_marginHorizontal="4dp" android:background="@drawable/driver_field" android:gravity="center" android:text="7 days" android:textColor="@color/textPrimary" />
+                <TextView android:id="@+id/monthButton" android:layout_width="0dp" android:layout_height="44dp" android:layout_weight="1" android:layout_marginStart="4dp" android:background="@drawable/driver_field" android:gravity="center" android:text="30 days" android:textColor="@color/textPrimary" />
+            </LinearLayout>
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="14dp" android:background="@drawable/driver_card" android:orientation="vertical" android:padding="16dp">
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Earnings summary" android:textColor="@color/textPrimary" android:textSize="@dimen/driver_type_heading" android:textStyle="bold" />
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:text="Gross earnings" android:textColor="@color/textsecondary" />
+                <TextView android:id="@+id/grossEarnings" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="TZS 0" android:textColor="@color/textPrimary" android:textSize="@dimen/driver_type_total" android:textStyle="bold" />
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:orientation="horizontal">
+                    <TextView android:id="@+id/cashCollected" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Cash: TZS 0" android:textColor="@color/textPrimary" />
+                    <TextView android:id="@+id/onlineEarnings" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="end" android:text="Online: TZS 0" android:textColor="@color/textPrimary" />
+                </LinearLayout>
+                <TextView android:id="@+id/completedRides" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:text="Completed rides: 0" android:textColor="@color/textsecondary" />
+            </LinearLayout>
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:background="@drawable/driver_card" android:orientation="vertical" android:padding="16dp">
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Driver credit &amp; settlement" android:textColor="@color/textPrimary" android:textSize="@dimen/driver_type_heading" android:textStyle="bold" />
+                <TextView android:id="@+id/driverCredit" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:text="Driver credit: TZS 0" android:textColor="@color/textPrimary" />
+                <TextView android:id="@+id/awaitingSettlement" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:text="Awaiting settlement: TZS 0" android:textColor="@color/textPrimary" />
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="Settlement amounts and statuses are set by Admin. They are read-only here." android:textColor="@color/driver_muted" android:textSize="@dimen/driver_type_caption" />
+            </LinearLayout>
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="20dp" android:text="Payouts" android:textColor="@color/textPrimary" android:textSize="@dimen/driver_type_heading" android:textStyle="bold" />
+            <LinearLayout android:id="@+id/payoutsContainer" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="20dp" android:text="Recent ride receipts" android:textColor="@color/textPrimary" android:textSize="@dimen/driver_type_heading" android:textStyle="bold" />
+            <LinearLayout android:id="@+id/receiptsContainer" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" />
+            <TextView android:id="@+id/openRideHistory" android:layout_width="match_parent" android:layout_height="48dp" android:layout_marginTop="12dp" android:background="@drawable/primary_bg" android:gravity="center" android:text="Open detailed ride receipts" android:textColor="@color/white" android:textStyle="bold" />
+        </LinearLayout>
+    </ScrollView>
+    <include android:id="@+id/progress" layout="@layout/progress_lay" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_centerInParent="true" />
+</RelativeLayout>

@@ -36,7 +36,7 @@
             android:icon="@drawable/ride"
             android:title="@string/destination_broadcast_menu" />
     </group>
-  <!--  <group
+    <group
         android:id="@+id/group_item_3"
         android:checkableBehavior="single">
         <item
@@ -45,7 +45,7 @@
             android:title="@string/rideearnings" />
     </group>
 
-    <group
+  <!--  <group
         android:id="@+id/group_item_4"
         android:checkableBehavior="single">
         <item

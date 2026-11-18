@@ -3,6 +3,7 @@ package com.driver.utils;
 import com.driver.model.AdminData;
 import com.driver.model.AcceptanceSettingsData;
 import com.driver.model.Dashboard;
+import com.driver.model.EarningsData;
 import com.driver.model.DemandHeatmapData;
 import com.driver.model.DriverSubscriptionStatusData;
 import com.driver.model.HelpData;
@@ -32,6 +33,7 @@ import retrofit2.http.Multipart;
 import retrofit2.http.POST;
 import retrofit2.http.Part;
 import retrofit2.http.Path;
+import retrofit2.http.Query;
 import retrofit2.http.Url;
 
 public interface ApiInterface {
@@ -113,6 +115,9 @@ public interface ApiInterface {
 
     @GET("driverapi/dashboard/{userid}")
     Call<Dashboard> getDashBoard(@Header("Authorization") String user_token, @Path("userid") String user_id);
+
+    @GET("driverapi/earnings/{userid}")
+    Call<EarningsData> getEarnings(@Header("Authorization") String user_token, @Path("userid") String user_id, @Query("from") String from, @Query("to") String to);
 
     @GET("driverapi/helppages")
     Call<HelpData> getHelp();

@@ -226,6 +226,11 @@
             android:screenOrientation="portrait"
             android:theme="@style/ThemeActionbar" />
         <activity
+            android:name="com.driver.cabiappdriver.EarningsActivity"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            android:theme="@style/ThemeActionbar" />
+        <activity
             android:name="com.driver.cabiappdriver.SubscriptionPlansActivity"
             android:exported="false"
             android:screenOrientation="portrait"

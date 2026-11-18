@@ -690,6 +690,8 @@ public class MainActivity extends BaseActivity
         } else if (id == R.id.ride_details_menu) {
             Intent ride = new Intent(MainActivity.this, RideActivity.class);
             startActivity(ride);
+        } else if (id == R.id.ride_earning_menu) {
+            startActivity(new Intent(MainActivity.this, EarningsActivity.class));
         } else if (id == R.id.lost_items_menu) {
             Intent lostItems = new Intent(MainActivity.this, LostItemsActivity.class);
             startActivity(lostItems);
