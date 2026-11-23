@@ -40,6 +40,7 @@ public class RideCompleteActivity extends BaseActivity implements View.OnClickLi
         onride_id = getIntent().getStringExtra("onride_id");
         fromHistory = getIntent().getBooleanExtra("from_history", false);
         binding.collect.setOnClickListener(this);
+        binding.shareReceipt.setOnClickListener(this);
         binding.blockRider.setOnClickListener(this);
         binding.toolbar.findViewById(R.id.backBtn).setVisibility(View.VISIBLE);
         binding.toolbar.findViewById(R.id.backBtn).setOnClickListener(this);
@@ -132,7 +133,30 @@ public class RideCompleteActivity extends BaseActivity implements View.OnClickLi
                 return;
             }
             blockRider();
+        } else if (view.getId() == R.id.shareReceipt) {
+            shareReceipt();
         }
+    }
+
+    private void shareReceipt() {
+        if (rideData == null || rideData.isEmpty()) {
+            Toast.makeText(this, getString(R.string.something_wrong), Toast.LENGTH_SHORT).show();
+            return;
+        }
+        String receipt = "Shilota Driver ride receipt\n"
+                + "Ride: " + onride_id + "\n"
+                + "Rider: " + valueOrDash(rideData.get("username")) + "\n"
+                + "Fare: " + Constants.currency_symbol + " " + valueOrDash(rideData.get("ride_fare")) + "\n"
+                + "Total: " + Constants.currency_symbol + " " + valueOrDash(rideData.get("ride_total")) + "\n"
+                + "Payment: " + valueOrDash(rideData.get("payment_type"));
+        Intent shareIntent = new Intent(Intent.ACTION_SEND);
+        shareIntent.setType("text/plain");
+        shareIntent.putExtra(Intent.EXTRA_TEXT, receipt);
+        startActivity(Intent.createChooser(shareIntent, getString(R.string.share_receipt)));
+    }
+
+    private String valueOrDash(String value) {
+        return value == null || value.trim().isEmpty() ? "-" : value;
     }
 
     private void blockRider() {

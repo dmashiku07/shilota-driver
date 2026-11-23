@@ -41,6 +41,7 @@ import android.view.animation.AnimationUtils;
 import android.view.animation.LinearInterpolator;
 import android.widget.EditText;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.RelativeLayout;
 import android.widget.TextView;
@@ -53,6 +54,8 @@ import androidx.core.content.ContextCompat;
 import androidx.databinding.DataBindingUtil;
 import androidx.fragment.app.FragmentActivity;
 
+import com.bumptech.glide.Glide;
+import com.bumptech.glide.request.RequestOptions;
 import com.driver.helper.DirectionsJSONParser;
 import com.driver.helper.LocaleManager;
 import com.driver.model.DemandHeatmapData;
@@ -127,6 +130,7 @@ public class MapsActivity extends FragmentActivity implements OnMapReadyCallback
     Handler handler = new Handler();
     RelativeLayout arrivenowLay, beginrideLay, completerideLay;
     TextView userName, address, arrivingNow, beginride, navigate, navigate2, sosAlert, complete, dropaddress, map_Call, map_call_2, demandHeatmapStatus;
+    ImageView mapRiderImage;
     FrameLayout rootFrame;
     String parsedDistance = "0";
     LinearLayout rootLayout;
@@ -277,6 +281,7 @@ public class MapsActivity extends FragmentActivity implements OnMapReadyCallback
         map_call_2 = findViewById(R.id.map_call_2);
         demandHeatmapStatus = findViewById(R.id.demandHeatmapStatus);
         userName = findViewById(R.id.userName);
+        mapRiderImage = findViewById(R.id.mapRiderImage);
         address = findViewById(R.id.address);
         dropaddress = findViewById(R.id.dropaddress);
         rootLayout = findViewById(R.id.rootll);
@@ -303,6 +308,13 @@ public class MapsActivity extends FragmentActivity implements OnMapReadyCallback
         distance = getDistance(pickupLat, pickupLng, dropLat, dropLng);
 
         userName.setText(safeText(rideData.get(Constants.TAG_USER_NAME)));
+        String riderImageUrl = safeText(rideData.get("user_image"));
+        if (riderImageUrl.isEmpty()) {
+            riderImageUrl = safeText(rideData.get("userimage"));
+        }
+        Glide.with(this).load(riderImageUrl)
+                .apply(new RequestOptions().placeholder(R.drawable.temp).error(R.drawable.temp))
+                .into(mapRiderImage);
         address.setText(safeText(rideData.get(Constants.TAG_PICKUP_LOCATION)));
 
         /*if (SplashActivity.displayHeight != 0) {

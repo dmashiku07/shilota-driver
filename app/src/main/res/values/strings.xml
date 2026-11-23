@@ -112,6 +112,7 @@
     <string name="payment_management">Payment Management</string>
     <string name="paypal">Paypal</string>
     <string name="collect">Collect</string>
+    <string name="share_receipt">Share receipt</string>
     <string name="bank_account">By Cash</string>
     <string name="braintree">Bank Details</string>
     <string name="userdetail">User Detail</string>
