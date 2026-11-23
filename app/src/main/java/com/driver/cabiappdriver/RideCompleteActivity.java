@@ -36,7 +36,6 @@ public class RideCompleteActivity extends BaseActivity implements View.OnClickLi
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         apiInterface = ApiClient.getClient().create(ApiInterface.class);
-        setContentView(R.layout.activity_ride_complete);
         binding = DataBindingUtil.setContentView(this, R.layout.activity_ride_complete);
         onride_id = getIntent().getStringExtra("onride_id");
         fromHistory = getIntent().getBooleanExtra("from_history", false);

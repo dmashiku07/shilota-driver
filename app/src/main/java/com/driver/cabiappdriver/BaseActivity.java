@@ -32,9 +32,8 @@ public abstract class BaseActivity extends AppCompatActivity {
             return;
         }
         ViewCompat.setOnApplyWindowInsetsListener(content, (view, windowInsets) -> {
-            Insets bars = windowInsets.getInsets(WindowInsetsCompat.Type.navigationBars());
-            view.setPadding(view.getPaddingLeft(), view.getPaddingTop(), view.getPaddingRight(),
-                    bars.bottom);
+            Insets bars = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars());
+            view.setPadding(view.getPaddingLeft(), bars.top, view.getPaddingRight(), bars.bottom);
             return windowInsets;
         });
         ViewCompat.requestApplyInsets(content);
