@@ -1,6 +1,5 @@
 apply plugin: 'com.android.application'
 apply plugin: 'kotlin-android'
-apply plugin: 'com.google.android.libraries.mapsplatform.secrets-gradle-plugin'
 
 def secretsProperties = new Properties()
 def secretsFile = rootProject.file("secrets.properties")
@@ -9,7 +8,10 @@ if (secretsFile.exists()) {
         secretsProperties.load(stream)
     }
 }
-def googleMapsApiKey = secretsProperties.getProperty("API_KEY", "")
+def geoapifyApiKey = secretsProperties.getProperty("GEOAPIFY_API_KEY", "")
+// Legacy registration autocomplete still reads this field. It is retained only
+// for binary compatibility; active trip maps use GEOAPIFY_API_KEY.
+def legacyGoogleApiKey = secretsProperties.getProperty("API_KEY", "")
 // Keep staging as the default for ordinary dev builds. A controlled test build
 // can point at DigitalOcean without changing tracked source:
 // ./gradlew :app:assembleDebug -PshilotaServerHost=shilota.tz
@@ -38,8 +40,8 @@ android {
         versionName "1.9"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         multiDexEnabled true
-        manifestPlaceholders = [API_KEY: googleMapsApiKey]
-        buildConfigField "String", "API_KEY", "\"${googleMapsApiKey}\""
+        buildConfigField "String", "GEOAPIFY_API_KEY", "\"${geoapifyApiKey}\""
+        buildConfigField "String", "API_KEY", "\"${legacyGoogleApiKey}\""
         buildConfigField "String", "SHILOTA_SERVER_HOST", "\"${shilotaServerHost}\""
     }
     buildTypes {
@@ -83,11 +85,14 @@ dependencies {
     }
     implementation 'com.faendir:acra:4.10.0'
     implementation 'com.google.android.material:material:1.6.1'
+    // Retained for driver registration/address screens. The active trip map
+    // uses MapLibre and Geoapify below.
     implementation 'com.google.android.gms:play-services-maps:18.1.0'
     implementation 'com.google.android.gms:play-services-location:21.0.1'
     implementation 'com.google.android.gms:play-services-auth:20.3.0'
     implementation 'com.google.android.gms:play-services-places:17.0.0'
     implementation 'com.google.android.libraries.places:places:2.7.0'
+    implementation 'org.maplibre.gl:android-sdk:11.11.0'
     implementation 'com.google.firebase:firebase-core:21.1.1'
     implementation 'com.google.firebase:firebase-auth:21.1.0'
     implementation 'com.google.firebase:firebase-messaging:23.1.0'

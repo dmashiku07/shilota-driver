@@ -47,6 +47,7 @@ import com.driver.helper.NetworkReceiver;
 import com.driver.helper.OkCallback;
 import com.driver.model.AdminData;
 import com.driver.model.Dashboard;
+import com.driver.model.EarningsData;
 import com.driver.utils.ApiClient;
 import com.driver.utils.ApiInterface;
 import com.driver.utils.Constants;
@@ -73,6 +74,7 @@ import org.json.JSONObject;
 
 import java.io.IOException;
 import java.text.NumberFormat;
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.HashMap;
@@ -126,7 +128,7 @@ public class MainActivity extends BaseActivity
     ImageView navBtn, notifyBtn, appName;
     NavigationView navigationView;
     LinearLayout usrLayout;
-    TextView userName, onlineText, driverName, rating, activecount, completedcount, totalkm, earnedamount, earning, bookings, totalearning, cashcollected, availableamount, subscriptionUsageSummary;
+    TextView userName, onlineText, driverName, rating, activecount, completedcount, totalkm, earnedamount, earning, monthlyearning, bookings, totalearning, cashcollected, availableamount, subscriptionUsageSummary;
     NetworkReceiver receiver;
     GraphView graph;
     Notification notification;
@@ -258,6 +260,7 @@ public class MainActivity extends BaseActivity
         totalkm = findViewById(R.id.totalkm);
         earnedamount = findViewById(R.id.earnedamount);
         earning = findViewById(R.id.earning);
+        monthlyearning = findViewById(R.id.monthlyearning);
         bookings = findViewById(R.id.bookings);
         totalearning = findViewById(R.id.totalearning);
         cashcollected = findViewById(R.id.cashcollected);
@@ -758,6 +761,7 @@ public class MainActivity extends BaseActivity
                     totalearning.setText(Constants.currency_symbol + " " + (dashboardData.total_earning != null ? dashboardData.total_earning : "" + 0));
                     cashcollected.setText(Constants.currency_symbol + " " + (dashboardData.cash_collected != null ? dashboardData.cash_collected : "" + 0));
                     availableamount.setText(Constants.currency_symbol + " " + (dashboardData.available_amount != null ? dashboardData.available_amount : "" + 0));
+                    loadDashboardEarnings();
 
                     StaticLabelsFormatter staticLabelsFormatter = new StaticLabelsFormatter(graph);
 
@@ -855,6 +859,38 @@ public class MainActivity extends BaseActivity
                 call.cancel();
             }
         });
+    }
+
+    private void loadDashboardEarnings() {
+        Calendar today = Calendar.getInstance();
+        Calendar monthStart = (Calendar) today.clone();
+        monthStart.set(Calendar.DAY_OF_MONTH, 1);
+        SimpleDateFormat dateFormat = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
+        loadDashboardEarningsRange(dateFormat.format(today.getTime()), dateFormat.format(today.getTime()), earning);
+        loadDashboardEarningsRange(dateFormat.format(monthStart.getTime()), dateFormat.format(today.getTime()), monthlyearning);
+    }
+
+    private void loadDashboardEarningsRange(String from, String to, final TextView target) {
+        apiInterface.getEarnings(GetSet.getToken(), GetSet.getUserId(), from, to)
+                .enqueue(new Callback<EarningsData>() {
+                    @Override
+                    public void onResponse(Call<EarningsData> call, Response<EarningsData> response) {
+                        EarningsData data = response.body();
+                        if (response.isSuccessful() && data != null
+                                && Constants.TRUE.equals(data.status) && data.summary != null) {
+                            target.setText(formatEarnings(data.summary.grossEarnings));
+                        }
+                    }
+
+                    @Override
+                    public void onFailure(Call<EarningsData> call, Throwable throwable) {
+                        // Keep the safe zero-value placeholder until the next dashboard refresh.
+                    }
+                });
+    }
+
+    private String formatEarnings(double amount) {
+        return Constants.currency_symbol + " " + String.format(Locale.US, "%,.2f", amount);
     }
 
     /**

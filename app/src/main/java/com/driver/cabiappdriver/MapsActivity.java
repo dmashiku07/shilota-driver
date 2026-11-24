@@ -70,23 +70,21 @@ import com.google.android.gms.location.LocationCallback;
 import com.google.android.gms.location.LocationRequest;
 import com.google.android.gms.location.LocationResult;
 import com.google.android.gms.location.LocationServices;
-import com.google.android.gms.maps.CameraUpdate;
-import com.google.android.gms.maps.CameraUpdateFactory;
-import com.google.android.gms.maps.GoogleMap;
-import com.google.android.gms.maps.OnMapReadyCallback;
-import com.google.android.gms.maps.SupportMapFragment;
-import com.google.android.gms.maps.model.BitmapDescriptor;
-import com.google.android.gms.maps.model.BitmapDescriptorFactory;
-import com.google.android.gms.maps.model.Circle;
-import com.google.android.gms.maps.model.CircleOptions;
-import com.google.android.gms.maps.model.LatLng;
-import com.google.android.gms.maps.model.LatLngBounds;
-import com.google.android.gms.maps.model.MapStyleOptions;
-import com.google.android.gms.maps.model.Marker;
-import com.google.android.gms.maps.model.MarkerOptions;
-import com.google.android.gms.maps.model.Polyline;
-import com.google.android.gms.maps.model.PolylineOptions;
-import com.google.android.gms.maps.model.SquareCap;
+import org.maplibre.android.MapLibre;
+import org.maplibre.android.annotations.Icon;
+import org.maplibre.android.annotations.IconFactory;
+import org.maplibre.android.annotations.Marker;
+import org.maplibre.android.annotations.MarkerOptions;
+import org.maplibre.android.annotations.Polyline;
+import org.maplibre.android.annotations.PolylineOptions;
+import org.maplibre.android.camera.CameraUpdate;
+import org.maplibre.android.camera.CameraUpdateFactory;
+import org.maplibre.android.geometry.LatLng;
+import org.maplibre.android.geometry.LatLngBounds;
+import org.maplibre.android.maps.MapLibreMap;
+import org.maplibre.android.maps.OnMapReadyCallback;
+import org.maplibre.android.maps.Style;
+import org.maplibre.android.maps.SupportMapFragment;
 import com.google.android.gms.tasks.OnSuccessListener;
 import com.driver.cabiappdriver.R;
 
@@ -115,7 +113,6 @@ import io.socket.client.Socket;
 import io.socket.emitter.Emitter;
 
 import static android.Manifest.permission.ACCESS_FINE_LOCATION;
-import static com.google.android.gms.maps.model.JointType.ROUND;
 
 public class MapsActivity extends FragmentActivity implements OnMapReadyCallback, View.OnClickListener, GoogleApiClient.ConnectionCallbacks, GoogleApiClient.OnConnectionFailedListener {
 
@@ -145,9 +142,8 @@ public class MapsActivity extends FragmentActivity implements OnMapReadyCallback
     private LocationCallback liveLocationCallback;
     private LocationRequest liveLocationRequest;
     private Socket mSocket;
-    private GoogleMap mMap;
+    private MapLibreMap mMap;
     private List<LatLng> listLatLng = new ArrayList<>();
-    private final List<Circle> demandCircles = new ArrayList<>();
     private final List<Marker> demandMarkers = new ArrayList<>();
     private Marker driverRouteMarker;
     private Polyline blackPolyLine, greyPolyLine;
@@ -198,7 +194,6 @@ public class MapsActivity extends FragmentActivity implements OnMapReadyCallback
             blackLatLng.clear();
             blackPolyLine.setPoints(blackLatLng);
             greyPolyLine.setPoints(greyLatLng);
-            blackPolyLine.setZIndex(2);
             animator.start();
         }
 
@@ -249,6 +244,7 @@ public class MapsActivity extends FragmentActivity implements OnMapReadyCallback
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        MapLibre.getInstance(this);
         setContentView(R.layout.activity_maps);
 
         // This screen contains ride-critical actions at both edges of the
@@ -475,19 +471,15 @@ public class MapsActivity extends FragmentActivity implements OnMapReadyCallback
     }
 
     @Override
-    public void onMapReady(GoogleMap googleMap) {
+    public void onMapReady(MapLibreMap googleMap) {
         mMap = googleMap;
         mMap.getUiSettings().setRotateGesturesEnabled(false);
-        try {
-            // Customise the styling of the base map using a JSON object defined
-            // in a raw resource file.
-            boolean success = googleMap.setMapStyle(
-                    MapStyleOptions.loadRawResourceStyle(this, R.raw.mapstyle));
-            if (!success) {
-                Log.e(TAG, "Style parsing failed.");
-            }
-        } catch (Resources.NotFoundException e) {
-            Log.e(TAG, "Can't find style. Error: ", e);
+        if (BuildConfig.GEOAPIFY_API_KEY == null || BuildConfig.GEOAPIFY_API_KEY.trim().isEmpty()) {
+            Toast.makeText(this, "Map configuration is missing", Toast.LENGTH_LONG).show();
+        } else {
+            String styleUrl = "https://maps.geoapify.com/v1/styles/osm-bright/style.json?apiKey="
+                    + BuildConfig.GEOAPIFY_API_KEY;
+            mMap.setStyle(new Style.Builder().fromUri(styleUrl));
         }
 
         //Initialize Google Play Services
@@ -496,8 +488,6 @@ public class MapsActivity extends FragmentActivity implements OnMapReadyCallback
                     == PackageManager.PERMISSION_GRANTED) {
                 //Location Permission already granted
                 buildGoogleApiClient();
-                mMap.setMyLocationEnabled(true);
-                mMap.getUiSettings().setMyLocationButtonEnabled(false);
             } else {
                 //Request Location Permission
                 checkLocationPermission();
@@ -720,10 +710,6 @@ public class MapsActivity extends FragmentActivity implements OnMapReadyCallback
     }
 
     private void clearDemandHeatmap() {
-        for (Circle circle : demandCircles) {
-            circle.remove();
-        }
-        demandCircles.clear();
         for (Marker marker : demandMarkers) {
             marker.remove();
         }
@@ -744,32 +730,17 @@ public class MapsActivity extends FragmentActivity implements OnMapReadyCallback
 
             LatLng center = new LatLng(lat, lng);
             int projectedCount = Math.max(hotspot.projected15MinCount, hotspot.count);
-            demandCircles.add(mMap.addCircle(new CircleOptions()
-                    .center(center)
-                    .radius(radiusForDemand(projectedCount))
-                    .fillColor(fillColorForIntensity(hotspot.intensity))
-                    .strokeColor(strokeColorForIntensity(hotspot.intensity))
-                    .strokeWidth(3f)
-                    .zIndex(1f)));
-
             if (hotspot.projectedSurge) {
                 surgeCount += 1;
-                demandCircles.add(mMap.addCircle(new CircleOptions()
-                        .center(center)
-                        .radius(radiusForDemand(projectedCount) + 180)
-                        .fillColor(Color.TRANSPARENT)
-                        .strokeColor(Color.argb(220, 255, 152, 0))
-                        .strokeWidth(5f)
-                        .zIndex(2f)));
-                Marker marker = mMap.addMarker(new MarkerOptions()
-                        .position(center)
-                        .title("Projected surge in 15 min")
-                        .snippet((hotspot.latestLocation == null ? "Demand zone" : hotspot.latestLocation)
-                                + " | Requests: " + hotspot.count
-                                + " | Drivers: " + hotspot.driverCount));
-                if (marker != null) {
-                    demandMarkers.add(marker);
-                }
+            }
+            Marker marker = mMap.addMarker(new MarkerOptions()
+                    .position(center)
+                    .title(hotspot.projectedSurge ? "Projected surge in 15 min" : "Demand zone")
+                    .snippet((hotspot.latestLocation == null ? "Demand zone" : hotspot.latestLocation)
+                            + " | Requests: " + hotspot.count
+                            + " | Drivers: " + hotspot.driverCount));
+            if (marker != null) {
+                demandMarkers.add(marker);
             }
             renderedCount += 1;
         }
@@ -859,7 +830,6 @@ public class MapsActivity extends FragmentActivity implements OnMapReadyCallback
                         if (mGoogleApiClient == null) {
                             buildGoogleApiClient();
                         }
-                        mMap.setMyLocationEnabled(true);
                     }
                 } else {
                     // permission denied, boo! Disable the
@@ -889,13 +859,13 @@ public class MapsActivity extends FragmentActivity implements OnMapReadyCallback
             LatLngBounds.Builder builder = new LatLngBounds.Builder();
             MarkerOptions options = new MarkerOptions();
             options.position(startlatlng);
-            options.icon(BitmapDescriptorFactory.fromBitmap(pickupBitmap));
+            options.icon(IconFactory.getInstance(this).fromBitmap(pickupBitmap));
             builder.include(startlatlng);
             mMap.addMarker(options);
             markerPoints.add(droplatng);
             options.position(droplatng);
             builder.include(droplatng);
-            options.icon(BitmapDescriptorFactory.fromBitmap(dropBitmap));
+            options.icon(IconFactory.getInstance(this).fromBitmap(dropBitmap));
             mMap.addMarker(options);
             List<LatLng> stopPoints = includeRideStops
                     ? getRouteStopLatLngs(startlatlng, droplatng)
@@ -925,16 +895,16 @@ public class MapsActivity extends FragmentActivity implements OnMapReadyCallback
     private void requestRoadRoute(final LatLng origin, final LatLng destination, List<LatLng> waypoints) {
         HashMap<String, String> params = new HashMap<>();
         params.put(Constants.TAG_USER_ID, GetSet.getUserId());
-        params.put("pickup_lat", String.valueOf(origin.latitude));
-        params.put("pickup_lng", String.valueOf(origin.longitude));
-        params.put("drop_lat", String.valueOf(destination.latitude));
-        params.put("drop_lng", String.valueOf(destination.longitude));
+        params.put("pickup_lat", String.valueOf(origin.getLatitude()));
+        params.put("pickup_lng", String.valueOf(origin.getLongitude()));
+        params.put("drop_lat", String.valueOf(destination.getLatitude()));
+        params.put("drop_lng", String.valueOf(destination.getLongitude()));
         JSONArray stops = new JSONArray();
         for (LatLng waypoint : waypoints) {
             JSONObject stop = new JSONObject();
             try {
-                stop.put("latitude", waypoint.latitude);
-                stop.put("longitude", waypoint.longitude);
+                stop.put("latitude", waypoint.getLatitude());
+                stop.put("longitude", waypoint.getLongitude());
                 stops.put(stop);
             } catch (JSONException ignored) {
             }
@@ -984,10 +954,7 @@ public class MapsActivity extends FragmentActivity implements OnMapReadyCallback
         PolylineOptions routeStyle = new PolylineOptions()
                 .addAll(routePoints)
                 .width(12)
-                .color(getResources().getColor(R.color.colorPrimary))
-                .startCap(new SquareCap())
-                .endCap(new SquareCap())
-                .jointType(ROUND);
+                .color(getResources().getColor(R.color.colorPrimary));
         blackPolyLine = mMap.addPolyline(routeStyle);
 
         LatLngBounds.Builder routeBounds = new LatLngBounds.Builder();
@@ -998,45 +965,6 @@ public class MapsActivity extends FragmentActivity implements OnMapReadyCallback
                 routeBounds.build(),
                 (int) (getResources().getDisplayMetrics().widthPixels * 0.12));
         mMap.animateCamera(cameraUpdate);
-    }
-
-    private String getDirectionsUrl(LatLng origin, LatLng dest) {
-        return getDirectionsUrl(origin, dest, new ArrayList<LatLng>());
-    }
-
-    private String getDirectionsUrl(LatLng origin, LatLng dest, List<LatLng> waypoints) {
-
-        // Origin of route
-        String str_origin = "origin=" + origin.latitude + "," + origin.longitude;
-
-        // Destination of route
-        String str_dest = "destination=" + dest.latitude + "," + dest.longitude;
-
-        // Sensor enabled
-        String sensor = "sensor=false";
-        String mode = "mode=driving";
-
-        // Building the parameters to the web service
-        String parameters = str_origin + "&" + str_dest + "&" + sensor + "&" + mode;
-        if (waypoints != null && !waypoints.isEmpty()) {
-            StringBuilder waypointParam = new StringBuilder("&waypoints=");
-            for (int i = 0; i < waypoints.size(); i++) {
-                if (i > 0) {
-                    waypointParam.append("%7C");
-                }
-                LatLng point = waypoints.get(i);
-                waypointParam.append("via:").append(point.latitude).append(",").append(point.longitude);
-            }
-            parameters += waypointParam.toString();
-        }
-
-        // Output format
-        String output = "json";
-
-        // Building the url to the web service
-//        String url = "https://maps.googleapis.com/maps/api/directions/" + output + "?" + parameters + "&key=" + BuildConfig.API_KEY;  //google_api_key
-        String url = "https://maps.googleapis.com/maps/api/directions/" + output + "?" + parameters + "&key=" + BuildConfig.API_KEY;
-        return url;
     }
 
     private void addStopMarkers(LatLngBounds.Builder builder, List<LatLng> routeStopPoints) {
@@ -1065,7 +993,7 @@ public class MapsActivity extends FragmentActivity implements OnMapReadyCallback
                         .position(stopLatLng)
                         .title("Stop " + stop.optString("sequence", String.valueOf(i + 1)))
                         .snippet(stop.optString("location") + " | Fare +" + stop.optString("fare_increment", "0"))
-                        .icon(BitmapDescriptorFactory.defaultMarker(BitmapDescriptorFactory.HUE_ORANGE)));
+                        .icon(IconFactory.getInstance(this).defaultMarker()));
             }
         } catch (JSONException e) {
             Log.e(TAG, "Invalid ride stops: " + e.getMessage());
@@ -1101,7 +1029,7 @@ public class MapsActivity extends FragmentActivity implements OnMapReadyCallback
         ArrayList<LatLng> points = new ArrayList<>();
         for (JSONObject stop : stops) {
             LatLng point = new LatLng(parseDouble(stop.optString("lat")), parseDouble(stop.optString("lng")));
-            if (point.latitude == 0 || point.longitude == 0 || isSamePoint(point, pickup) || isSamePoint(point, drop)) {
+            if (point.getLatitude() == 0 || point.getLongitude() == 0 || isSamePoint(point, pickup) || isSamePoint(point, drop)) {
                 continue;
             }
             if (!containsRouteStop(points, point)) {
@@ -1125,7 +1053,7 @@ public class MapsActivity extends FragmentActivity implements OnMapReadyCallback
 
     private boolean isSamePoint(LatLng first, LatLng second) {
         float[] distance = new float[1];
-        Location.distanceBetween(first.latitude, first.longitude, second.latitude, second.longitude, distance);
+        Location.distanceBetween(first.getLatitude(), first.getLongitude(), second.getLatitude(), second.getLongitude(), distance);
         return distance[0] < 50;
     }
 
@@ -1415,16 +1343,10 @@ public class MapsActivity extends FragmentActivity implements OnMapReadyCallback
 
                 lineOptions.width(10);
                 lineOptions.color(getResources().getColor(R.color.colorPrimary));
-                lineOptions.startCap(new SquareCap());
-                lineOptions.endCap(new SquareCap());
-                lineOptions.jointType(ROUND);
                 blackPolyLine = mMap.addPolyline(lineOptions);
                 PolylineOptions greyOptions = new PolylineOptions();
                 greyOptions.width(10);
                 greyOptions.color(getResources().getColor(R.color.colorAccent));
-                greyOptions.startCap(new SquareCap());
-                greyOptions.endCap(new SquareCap());
-                greyOptions.jointType(ROUND);
                 greyPolyLine = mMap.addPolyline(greyOptions);
                 animatePolyLine();
 
@@ -1461,22 +1383,21 @@ public class MapsActivity extends FragmentActivity implements OnMapReadyCallback
         }
         driverRouteMarker = mMap.addMarker(new MarkerOptions()
                 .position(driverLatLng)
-                .anchor(0.5f, 0.5f)
                 .title("Driver")
                 .icon(bitmapDescriptorFromVector(R.drawable.ic_driver_car_marker)));
     }
 
-    private BitmapDescriptor bitmapDescriptorFromVector(int vectorResId) {
+    private Icon bitmapDescriptorFromVector(int vectorResId) {
         Drawable vectorDrawable = ContextCompat.getDrawable(this, vectorResId);
         if (vectorDrawable == null) {
-            return BitmapDescriptorFactory.defaultMarker(BitmapDescriptorFactory.HUE_AZURE);
+            return IconFactory.getInstance(this).defaultMarker();
         }
         Bitmap bitmap = Bitmap.createBitmap(vectorDrawable.getIntrinsicWidth(),
                 vectorDrawable.getIntrinsicHeight(), Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(bitmap);
         vectorDrawable.setBounds(0, 0, canvas.getWidth(), canvas.getHeight());
         vectorDrawable.draw(canvas);
-        return BitmapDescriptorFactory.fromBitmap(bitmap);
+        return IconFactory.getInstance(this).fromBitmap(bitmap);
     }
 
     @Override

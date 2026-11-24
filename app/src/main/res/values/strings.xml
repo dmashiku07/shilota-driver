@@ -186,6 +186,9 @@
     <string name="total_km">Total Km</string>
     <string name="earned">Earned</string>
     <string name="total_earnings">Total Earnings</string>
+    <string name="today_earnings">Today’s Earnings</string>
+    <string name="this_month_earnings">This Month’s Earnings</string>
+    <string name="all_time_earnings">All-time Earnings</string>
     <string name="bookings">Bookings</string>
     <string name="cash_collected">Cash Collected</string>
     <string name="available_amount">Available Amount</string>

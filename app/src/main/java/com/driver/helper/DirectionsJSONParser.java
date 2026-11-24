@@ -1,6 +1,6 @@
 package com.driver.helper;
 
-import com.google.android.gms.maps.model.LatLng;
+import org.maplibre.android.geometry.LatLng;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -46,8 +46,8 @@ public class DirectionsJSONParser {
                         /** Traversing all points */
                         for(int l=0;l <list.size();l++){
                             HashMap<String, String> hm = new HashMap<String, String>();
-                            hm.put("lat", Double.toString(((LatLng)list.get(l)).latitude) );
-                            hm.put("lng", Double.toString(((LatLng)list.get(l)).longitude) );
+                            hm.put("lat", Double.toString(((LatLng)list.get(l)).getLatitude()) );
+                            hm.put("lng", Double.toString(((LatLng)list.get(l)).getLongitude()) );
                             path.add(hm);
                         }
                     }
