@@ -193,6 +193,26 @@
         android:elevation="6dp"
         android:paddingTop="8dp"
         android:paddingBottom="8dp">
+        <ImageView
+            android:id="@+id/pickupRiderImage"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_marginStart="15dp"
+            android:contentDescription="Passenger photo"
+            android:scaleType="centerCrop"
+            android:src="@drawable/temp" />
+        <TextView
+            android:id="@+id/pickupRiderName"
+            android:layout_width="wrap_content"
+            android:layout_height="40dp"
+            android:layout_toEndOf="@id/pickupRiderImage"
+            android:layout_toStartOf="@id/navigate"
+            android:layout_marginStart="10dp"
+            android:gravity="center_vertical"
+            android:text="Passenger"
+            android:textColor="@color/textPrimary"
+            android:textSize="16sp"
+            android:textStyle="bold" />
         <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/otplay"
             android:layout_width="match_parent"
@@ -202,7 +222,7 @@
             android:layout_marginTop="4dp"
             android:layout_marginBottom="15dp"
             android:theme="@style/TextInputLayoutDesign"
-            android:layout_below="@id/map_Call">
+            android:layout_below="@id/pickupRiderImage">
             <EditText
                 android:id="@+id/otp"
                 android:layout_width="match_parent"
@@ -211,7 +231,7 @@
                 android:fontFamily="@font/font_regular"
                 android:hint="@string/otp"
                 android:inputType="number"
-                android:maxLength="10"
+                android:maxLength="4"
                 android:paddingBottom="10dp"
                 android:paddingEnd="12dp"
                 android:paddingTop="10dp"
@@ -230,7 +250,7 @@
             android:layout_height="wrap_content"
             android:layout_alignParentEnd="true"
             android:layout_marginEnd="15dp"
-            android:layout_marginTop="15dp"
+            android:layout_marginTop="0dp"
             android:background="@drawable/driver_soft_card"
             android:fontFamily="@font/font_regular"
             android:paddingBottom="8dp"
@@ -301,14 +321,49 @@
         android:elevation="6dp"
         android:paddingTop="8dp"
         android:paddingBottom="8dp">
+        <ImageView
+            android:id="@+id/activeRiderImage"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_marginStart="15dp"
+            android:layout_marginTop="8dp"
+            android:contentDescription="Passenger photo"
+            android:scaleType="centerCrop"
+            android:src="@drawable/temp" />
+        <TextView
+            android:id="@+id/activeRiderName"
+            android:layout_width="wrap_content"
+            android:layout_height="48dp"
+            android:layout_toEndOf="@id/activeRiderImage"
+            android:layout_marginStart="12dp"
+            android:layout_marginTop="8dp"
+            android:gravity="center_vertical"
+            android:text="Passenger"
+            android:textColor="@color/textPrimary"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/activeRiderCall"
+            android:layout_width="wrap_content"
+            android:layout_height="48dp"
+            android:layout_alignParentEnd="true"
+            android:layout_marginEnd="15dp"
+            android:layout_marginTop="8dp"
+            android:gravity="center"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
+            android:text="Call"
+            android:textColor="@color/colorPrimary"
+            android:textSize="16sp" />
         <TextView
             android:id="@+id/drop"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="15dp"
             android:layout_marginTop="15dp"
+            android:layout_below="@id/activeRiderImage"
             android:fontFamily="@font/font_regular"
-            android:text="@string/drop"
+            android:text="Destination"
             android:textAllCaps="true"
             android:textColor="@color/driver_muted"
             android:textSize="@dimen/driver_type_body"
@@ -338,6 +393,7 @@
             android:layout_alignParentEnd="true"
             android:layout_marginEnd="15dp"
             android:layout_marginTop="15dp"
+            android:layout_below="@id/activeRiderImage"
             android:background="@drawable/driver_soft_card"
             android:fontFamily="@font/font_regular"
             android:paddingBottom="8dp"

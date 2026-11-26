@@ -145,6 +145,7 @@ public class MapsActivity extends FragmentActivity implements OnMapReadyCallback
     private MapLibreMap mMap;
     private List<LatLng> listLatLng = new ArrayList<>();
     private final List<Marker> demandMarkers = new ArrayList<>();
+    private final List<Marker> routeMarkers = new ArrayList<>();
     private Marker driverRouteMarker;
     private Polyline blackPolyLine, greyPolyLine;
     private boolean waitingForRideRoute = true;
@@ -311,6 +312,19 @@ public class MapsActivity extends FragmentActivity implements OnMapReadyCallback
         Glide.with(this).load(riderImageUrl)
                 .apply(new RequestOptions().placeholder(R.drawable.temp).error(R.drawable.temp))
                 .into(mapRiderImage);
+        ImageView activeRiderImage = findViewById(R.id.activeRiderImage);
+        TextView activeRiderName = findViewById(R.id.activeRiderName);
+        activeRiderName.setText(safeText(rideData.get(Constants.TAG_USER_NAME)).isEmpty()
+                ? getString(R.string.rider) : rideData.get(Constants.TAG_USER_NAME));
+        Glide.with(this).load(riderImageUrl)
+                .apply(new RequestOptions().placeholder(R.drawable.temp).error(R.drawable.temp))
+                .into(activeRiderImage);
+        TextView pickupRiderName = findViewById(R.id.pickupRiderName);
+        pickupRiderName.setText(activeRiderName.getText());
+        Glide.with(this).load(riderImageUrl)
+                .apply(new RequestOptions().placeholder(R.drawable.temp).error(R.drawable.temp))
+                .into((ImageView) findViewById(R.id.pickupRiderImage));
+        findViewById(R.id.activeRiderCall).setOnClickListener(view -> showCallOptions());
         address.setText(safeText(rideData.get(Constants.TAG_PICKUP_LOCATION)));
 
         /*if (SplashActivity.displayHeight != 0) {
@@ -476,12 +490,17 @@ public class MapsActivity extends FragmentActivity implements OnMapReadyCallback
         mMap.getUiSettings().setRotateGesturesEnabled(false);
         if (BuildConfig.GEOAPIFY_API_KEY == null || BuildConfig.GEOAPIFY_API_KEY.trim().isEmpty()) {
             Toast.makeText(this, "Map configuration is missing", Toast.LENGTH_LONG).show();
+            return;
         } else {
             String styleUrl = "https://maps.geoapify.com/v1/styles/osm-bright/style.json?apiKey="
                     + BuildConfig.GEOAPIFY_API_KEY;
-            mMap.setStyle(new Style.Builder().fromUri(styleUrl));
+            mMap.setStyle(new Style.Builder().fromUri(styleUrl), style -> {
+                if (!isFinishing() && !isDestroyed()) initialiseRideMap();
+            });
         }
+    }
 
+    private void initialiseRideMap() {
         //Initialize Google Play Services
         if (android.os.Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             if (ContextCompat.checkSelfPermission(this, ACCESS_FINE_LOCATION)
@@ -510,7 +529,6 @@ public class MapsActivity extends FragmentActivity implements OnMapReadyCallback
         } else if (rideData.get("from") != null && rideData.get("from").equals("onride")) {
 
             startDropDistanceTracking(false);
-            changeStatus("onride");
             arrivenowLay.setVisibility(View.GONE);
             beginrideLay.setVisibility(View.GONE);
             beginrideLay.startAnimation(slidedown);
@@ -557,9 +575,6 @@ public class MapsActivity extends FragmentActivity implements OnMapReadyCallback
                     }
                 });
         startLiveLocationUpdates();
-        loadDemandHeatmap();
-        handler.removeCallbacks(demandHeatmapRefresh);
-        handler.postDelayed(demandHeatmapRefresh, 60000);
     }
 
     private void showRideRoute() {
@@ -620,6 +635,9 @@ public class MapsActivity extends FragmentActivity implements OnMapReadyCallback
                 MainActivity.lat = location.getLatitude();
                 MainActivity.lng = location.getLongitude();
                 shareLiveLocation(location);
+                if (driverRouteMarker != null) {
+                    driverRouteMarker.setPosition(new LatLng(location.getLatitude(), location.getLongitude()));
+                }
                 if (waitingForRideRoute) {
                     showRideRoute();
                 }
@@ -845,8 +863,6 @@ public class MapsActivity extends FragmentActivity implements OnMapReadyCallback
 
     private void updateLocation(Double startlat, Double startlng, Double endlat, Double endlng, boolean includeRideStops) {
         try {
-            Bitmap pickupBitmap = BitmapFactory.decodeResource(getResources(), R.drawable.pickup_marker);
-            pickupBitmap = scaleBitmap(pickupBitmap, 50, 100);
             Bitmap dropBitmap = BitmapFactory.decodeResource(getResources(), R.drawable.drop_marker);
             dropBitmap = scaleBitmap(dropBitmap, 50, 100);
 
@@ -855,18 +871,17 @@ public class MapsActivity extends FragmentActivity implements OnMapReadyCallback
 
             Log.e("gettlocation", "=start lat " + startlat + " ," + startlng + " droplng " + endlat + "," + endlng);
             markerPoints.clear();
+            for (Marker marker : routeMarkers) marker.remove();
+            routeMarkers.clear();
             markerPoints.add(startlatlng);
             LatLngBounds.Builder builder = new LatLngBounds.Builder();
             MarkerOptions options = new MarkerOptions();
-            options.position(startlatlng);
-            options.icon(IconFactory.getInstance(this).fromBitmap(pickupBitmap));
             builder.include(startlatlng);
-            mMap.addMarker(options);
             markerPoints.add(droplatng);
             options.position(droplatng);
             builder.include(droplatng);
             options.icon(IconFactory.getInstance(this).fromBitmap(dropBitmap));
-            mMap.addMarker(options);
+            routeMarkers.add(mMap.addMarker(options));
             List<LatLng> stopPoints = includeRideStops
                     ? getRouteStopLatLngs(startlatlng, droplatng)
                     : new ArrayList<LatLng>();
@@ -989,11 +1004,11 @@ public class MapsActivity extends FragmentActivity implements OnMapReadyCallback
                     continue;
                 }
                 builder.include(stopLatLng);
-                mMap.addMarker(new MarkerOptions()
+                routeMarkers.add(mMap.addMarker(new MarkerOptions()
                         .position(stopLatLng)
                         .title("Stop " + stop.optString("sequence", String.valueOf(i + 1)))
                         .snippet(stop.optString("location") + " | Fare +" + stop.optString("fare_increment", "0"))
-                        .icon(IconFactory.getInstance(this).defaultMarker()));
+                        .icon(IconFactory.getInstance(this).defaultMarker())));
             }
         } catch (JSONException e) {
             Log.e(TAG, "Invalid ride stops: " + e.getMessage());
@@ -1113,25 +1128,24 @@ public class MapsActivity extends FragmentActivity implements OnMapReadyCallback
         int id = view.getId();
 
         if (id == R.id.arrivingNow) {
-            changeStatus("ontheway");
-            arrivenowLay.setVisibility(View.GONE);
-            arrivenowLay.startAnimation(slidedown);
-            beginrideLay.setVisibility(View.VISIBLE);
-            beginrideLay.startAnimation(slideup);
-            mMap.setPadding(0, 0, 0, beginrideLay.getHeight());
-            postLat = MainActivity.lat;
-            postLng = MainActivity.lng;
+            changeStatus("ontheway", () -> {
+                arrivenowLay.setVisibility(View.GONE);
+                arrivenowLay.startAnimation(slidedown);
+                beginrideLay.setVisibility(View.VISIBLE);
+                beginrideLay.startAnimation(slideup);
+                mMap.setPadding(0, 0, 0, beginrideLay.getHeight());
+                postLat = MainActivity.lat;
+                postLng = MainActivity.lng;
+            });
             // handler.post(pickupdist);
         } else if (id == R.id.beginride) {
             String enteredOtp = otp.getText() != null ? otp.getText().toString().trim() : "";
-            if (enteredOtp.isEmpty()) {
+            if (!enteredOtp.matches("[0-9]{4}")) {
                 Toast.makeText(MapsActivity.this, getString(R.string.otp_continue), Toast.LENGTH_SHORT).show();
-            } else if (!enteredOtp.equals(rideData.get("onride_otp"))) {
-                Toast.makeText(MapsActivity.this, getString(R.string.incorrect_otp), Toast.LENGTH_SHORT).show();
             } else {
+                changeStatus("onride", () -> {
                 startDropDistanceTracking(true);
                 rideData.put("from", "onride");
-                changeStatus("onride");
                 arrivenowLay.setVisibility(View.GONE);
                 beginrideLay.setVisibility(View.GONE);
                 beginrideLay.startAnimation(slidedown);
@@ -1140,6 +1154,7 @@ public class MapsActivity extends FragmentActivity implements OnMapReadyCallback
                 mMap.setPadding(0, 0, 0, completerideLay.getHeight());
                 dropaddress.setText(rideData.get("drop_location"));
                 showRideRoute();
+                });
 
                 // temporary hide code
             /*updateLocation(Double.valueOf(rideData.get(Constants.TAG_PICKUP_LAT)),
@@ -1203,7 +1218,11 @@ public class MapsActivity extends FragmentActivity implements OnMapReadyCallback
         super.onDestroy();
     }
 
-    private void changeStatus(String Status) {
+    private boolean rideStatusChangePending = false;
+
+    private void changeStatus(String Status, Runnable onSuccess) {
+        if (rideStatusChangePending) return;
+        rideStatusChangePending = true;
         Map<String, String> map = new HashMap<>();
         map.put(Constants.TAG_USER_ID, GetSet.getUserId());
         map.put("onride_id", rideData.get(Constants.TAG_ONRIDE_ID));
@@ -1211,21 +1230,24 @@ public class MapsActivity extends FragmentActivity implements OnMapReadyCallback
         if (Status.equals("onride"))
             map.put("onride_otp", otp.getText().toString().trim());
 
-        Log.v(TAG, "changeStatusParams:" + map);
         Call<Map<String, String>> call3 = apiInterface.changeStatus(GetSet.getToken(), map);
         call3.enqueue(new Callback<Map<String, String>>() {
             @Override
             public void onResponse(Call<Map<String, String>> call, Response<Map<String, String>> response) {
+                rideStatusChangePending = false;
                 Map<String, String> map = response.body();
                 if (map != null && Constants.TRUE.equals(map.get(Constants.TAG_STATUS))) {
-                    Log.v(TAG, "changeStatusRes=" + map.get(Constants.TAG_MESSSAGE));
-                    //  Toast.makeText(MapsActivity.this, map.getItem(Constants.TAG_MESSSAGE), Toast.LENGTH_SHORT).show();
+                    if (!isFinishing() && !isDestroyed()) onSuccess.run();
+                } else {
+                    String message = map == null ? null : map.get(Constants.TAG_MESSSAGE);
+                    Toast.makeText(MapsActivity.this, message == null ? getString(R.string.something_wrong) : message, Toast.LENGTH_LONG).show();
                 }
             }
 
             @Override
             public void onFailure(Call<Map<String, String>> call, Throwable t) {
-                call.cancel();
+                rideStatusChangePending = false;
+                Toast.makeText(MapsActivity.this, "Unable to update ride. Please try again.", Toast.LENGTH_LONG).show();
             }
         });
     }
