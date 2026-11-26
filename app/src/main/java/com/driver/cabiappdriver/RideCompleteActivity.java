@@ -1,6 +1,21 @@
 package com.driver.cabiappdriver;
 
 import android.content.Intent;
+import android.app.Activity;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.Paint;
+import android.net.Uri;
+import android.text.Layout;
+import android.text.StaticLayout;
+import android.text.TextPaint;
+import android.text.SpannableString;
+import android.text.Spanned;
+import android.text.style.ForegroundColorSpan;
+import android.text.style.StyleSpan;
+import android.graphics.Typeface;
+import androidx.core.content.FileProvider;
 import androidx.databinding.DataBindingUtil;
 import android.os.Bundle;
 import android.util.Log;
@@ -19,6 +34,12 @@ import com.google.gson.Gson;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Date;
+import java.util.Locale;
+import java.text.SimpleDateFormat;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.OutputStream;
 
 import retrofit2.Call;
 import retrofit2.Callback;
@@ -31,6 +52,7 @@ public class RideCompleteActivity extends BaseActivity implements View.OnClickLi
     Map<String, String> rideData;
     ActivityRideCompleteBinding binding;
     boolean fromHistory;
+    private static final int SAVE_RECEIPT = 951;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -41,6 +63,7 @@ public class RideCompleteActivity extends BaseActivity implements View.OnClickLi
         fromHistory = getIntent().getBooleanExtra("from_history", false);
         binding.collect.setOnClickListener(this);
         binding.shareReceipt.setOnClickListener(this);
+        binding.saveReceipt.setOnClickListener(this);
         binding.blockRider.setOnClickListener(this);
         binding.toolbar.findViewById(R.id.backBtn).setVisibility(View.VISIBLE);
         binding.toolbar.findViewById(R.id.backBtn).setOnClickListener(this);
@@ -64,6 +87,7 @@ public class RideCompleteActivity extends BaseActivity implements View.OnClickLi
                     .apply(new RequestOptions().error(R.drawable.temp))
                     .thumbnail(0.5f).into(binding.userImage);
             binding.userName.setText(rideData.get("username"));
+            binding.receiptDetails.setText(styledReceipt());
             binding.rideFare.setText(Constants.currency_symbol + " " + rideData.get("ride_fare"));
             binding.totalBill.setText(Constants.currency_symbol + " " + rideData.get("ride_total"));
             binding.total.setText(Constants.currency_symbol + " " + rideData.get("ride_total"));
@@ -135,6 +159,13 @@ public class RideCompleteActivity extends BaseActivity implements View.OnClickLi
             blockRider();
         } else if (view.getId() == R.id.shareReceipt) {
             shareReceipt();
+        } else if (view.getId() == R.id.saveReceipt) {
+            if (rideData == null || rideData.isEmpty()) return;
+            Intent save = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+            save.addCategory(Intent.CATEGORY_OPENABLE);
+            save.setType("image/jpeg");
+            save.putExtra(Intent.EXTRA_TITLE, "Shilota-receipt-" + onride_id + ".jpg");
+            startActivityForResult(save, SAVE_RECEIPT);
         }
     }
 
@@ -143,20 +174,100 @@ public class RideCompleteActivity extends BaseActivity implements View.OnClickLi
             Toast.makeText(this, getString(R.string.something_wrong), Toast.LENGTH_SHORT).show();
             return;
         }
-        String receipt = "Shilota Driver ride receipt\n"
-                + "Ride: " + onride_id + "\n"
-                + "Rider: " + valueOrDash(rideData.get("username")) + "\n"
-                + "Fare: " + Constants.currency_symbol + " " + valueOrDash(rideData.get("ride_fare")) + "\n"
-                + "Total: " + Constants.currency_symbol + " " + valueOrDash(rideData.get("ride_total")) + "\n"
-                + "Payment: " + valueOrDash(rideData.get("payment_type"));
-        Intent shareIntent = new Intent(Intent.ACTION_SEND);
-        shareIntent.setType("text/plain");
-        shareIntent.putExtra(Intent.EXTRA_TEXT, receipt);
-        startActivity(Intent.createChooser(shareIntent, getString(R.string.share_receipt)));
+        try {
+            File directory = new File(getCacheDir(), "receipts");
+            if (!directory.exists() && !directory.mkdirs()) throw new Exception("Cannot create receipt folder");
+            File file = new File(directory, "Shilota-receipt-" + onride_id + ".jpg");
+            try (OutputStream out = new FileOutputStream(file)) { writeReceipt(out); }
+            Uri uri = FileProvider.getUriForFile(this, getPackageName() + ".provider", file);
+            Intent shareIntent = new Intent(Intent.ACTION_SEND);
+            shareIntent.setType("image/jpeg");
+            shareIntent.putExtra(Intent.EXTRA_STREAM, uri);
+            shareIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            startActivity(Intent.createChooser(shareIntent, getString(R.string.share_receipt)));
+        } catch (Exception e) {
+            Toast.makeText(this, "Unable to share receipt", Toast.LENGTH_LONG).show();
+        }
+    }
+
+    @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != SAVE_RECEIPT || resultCode != Activity.RESULT_OK || data == null || data.getData() == null) return;
+        try (OutputStream out = getContentResolver().openOutputStream(data.getData())) {
+            if (out == null) throw new Exception("No output stream");
+            writeReceipt(out);
+            Toast.makeText(this, "Receipt saved", Toast.LENGTH_SHORT).show();
+        } catch (Exception e) { Toast.makeText(this, "Unable to save receipt", Toast.LENGTH_LONG).show(); }
+    }
+
+    private void writeReceipt(OutputStream output) throws Exception {
+        TextPaint paint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
+        paint.setColor(Color.rgb(35, 35, 35));
+        paint.setTextSize(34f);
+        SpannableString content = styledReceipt();
+        StaticLayout text = StaticLayout.Builder.obtain(content, 0, content.length(), paint, 920)
+                .setAlignment(Layout.Alignment.ALIGN_NORMAL).setLineSpacing(12f, 1f).build();
+        Bitmap bitmap = Bitmap.createBitmap(1000, text.getHeight() + 100, Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(bitmap);
+        canvas.drawColor(Color.WHITE);
+        canvas.translate(40, 50);
+        text.draw(canvas);
+        if (!bitmap.compress(Bitmap.CompressFormat.JPEG, 95, output)) throw new Exception("Image creation failed");
+        bitmap.recycle();
+    }
+
+    private String receiptText() {
+        return "SHILOTA DRIVER RECEIPT\nReceipt: " + onride_id
+                + "\nDate: " + formatReceiptDate(rideData.get("drop_time"))
+                + "\nPassenger: " + valueOrDash(rideData.get("username"))
+                + "\nDriver: " + valueOrDash(rideData.get("driver_name"))
+                + "\nLicence plate: " + valueOrDash(rideData.get("vehicle_no"))
+                + "\nPickup: " + valueOrDash(rideData.get("pickup_location"))
+                + "\nDrop-off: " + valueOrDash(rideData.get("drop_location"))
+                + "\nDistance (km): " + valueOrDash(rideData.get("distance"))
+                + "\nDuration: " + valueOrDash(rideData.get("duration"))
+                + "\n\nFare: " + moneyOrMissing(rideData.get("basefare"))
+                + "\nBooking fee: " + moneyOrMissing(rideData.get("booking_fee"))
+                + "\nLATRA levy deduction: " + moneyOrMissing(rideData.get("latra_levy"))
+                + "\nTolls: " + moneyOrMissing(rideData.get("toll_fee"))
+                + "\nTotal: " + moneyOrMissing(rideData.get("ride_total"))
+                + "\nPayment: " + valueOrDash(rideData.get("payment_type"));
+    }
+
+    private SpannableString styledReceipt() {
+        String content = receiptText();
+        SpannableString styled = new SpannableString(content);
+        for (String heading : new String[]{"SHILOTA DRIVER RECEIPT", "Receipt:", "Total:"}) {
+            int start = content.indexOf(heading);
+            if (start >= 0) {
+                int end = heading.equals("Total:") ? content.indexOf('\n', start) : start + heading.length();
+                if (end < 0) end = content.length();
+                styled.setSpan(new StyleSpan(Typeface.BOLD), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                if (!heading.equals("Receipt:")) {
+                    styled.setSpan(new ForegroundColorSpan(Color.rgb(224, 72, 32)), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                }
+            }
+        }
+        return styled;
+    }
+
+    private String moneyOrMissing(String value) {
+        return value == null || value.trim().isEmpty() ? "Not recorded" : Constants.currency_symbol + " " + value;
+    }
+
+    private String formatReceiptDate(String value) {
+        try {
+            long timestamp = Long.parseLong(value);
+            if (timestamp <= 0) return "Not recorded";
+            if (timestamp < 100000000000L) timestamp *= 1000L;
+            SimpleDateFormat format = new SimpleDateFormat("EEEE d MMMM yyyy, HH:mm", Locale.ENGLISH);
+            format.setTimeZone(java.util.TimeZone.getTimeZone("Africa/Dar_es_Salaam"));
+            return format.format(new Date(timestamp));
+        } catch (Exception e) { return "Not recorded"; }
     }
 
     private String valueOrDash(String value) {
-        return value == null || value.trim().isEmpty() ? "-" : value;
+        return value == null || value.trim().isEmpty() ? "Not recorded" : value;
     }
 
     private void blockRider() {

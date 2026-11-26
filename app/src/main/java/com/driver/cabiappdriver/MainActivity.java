@@ -743,7 +743,8 @@ public class MainActivity extends BaseActivity
 
                     totalkm.setText(dashboardData.ad_km);
                     earnedamount.setText(dashboardData.ad_earning);
-                    earning.setText(Constants.currency_symbol + " " + (dashboardData.total_earning != null ? dashboardData.total_earning : "" + 0));
+                    earning.setText("Unavailable");
+                    monthlyearning.setText("Unavailable");
 
                     if (dashboardData.livestatus.equalsIgnoreCase("true")) {
                         applyOnlineState();
@@ -884,7 +885,7 @@ public class MainActivity extends BaseActivity
 
                     @Override
                     public void onFailure(Call<EarningsData> call, Throwable throwable) {
-                        // Keep the safe zero-value placeholder until the next dashboard refresh.
+                        target.setText("Unavailable");
                     }
                 });
     }
