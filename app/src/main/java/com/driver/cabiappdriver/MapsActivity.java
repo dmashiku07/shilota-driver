@@ -149,6 +149,7 @@ public class MapsActivity extends FragmentActivity implements OnMapReadyCallback
     private Marker driverRouteMarker;
     private Polyline blackPolyLine, greyPolyLine;
     private boolean waitingForRideRoute = true;
+    private boolean mapStyleReady = false;
     private final Runnable demandHeatmapRefresh = new Runnable() {
         @Override
         public void run() {
@@ -488,6 +489,8 @@ public class MapsActivity extends FragmentActivity implements OnMapReadyCallback
     public void onMapReady(MapLibreMap googleMap) {
         mMap = googleMap;
         mMap.getUiSettings().setRotateGesturesEnabled(false);
+        // Ride controls must remain usable if the map provider is unavailable.
+        initialiseRideMap();
         if (BuildConfig.GEOAPIFY_API_KEY == null || BuildConfig.GEOAPIFY_API_KEY.trim().isEmpty()) {
             Toast.makeText(this, "Map configuration is missing", Toast.LENGTH_LONG).show();
             return;
@@ -495,7 +498,10 @@ public class MapsActivity extends FragmentActivity implements OnMapReadyCallback
             String styleUrl = "https://maps.geoapify.com/v1/styles/osm-bright/style.json?apiKey="
                     + BuildConfig.GEOAPIFY_API_KEY;
             mMap.setStyle(new Style.Builder().fromUri(styleUrl), style -> {
-                if (!isFinishing() && !isDestroyed()) initialiseRideMap();
+                if (!isFinishing() && !isDestroyed()) {
+                    mapStyleReady = true;
+                    showRideRoute();
+                }
             });
         }
     }
@@ -578,6 +584,10 @@ public class MapsActivity extends FragmentActivity implements OnMapReadyCallback
     }
 
     private void showRideRoute() {
+        if (!mapStyleReady || mMap == null) {
+            waitingForRideRoute = true;
+            return;
+        }
         boolean rideStarted = "onride".equals(rideData.get("from"));
         double pickupLat = safeCoordinate(rideData.get(Constants.TAG_PICKUP_LAT));
         double pickupLng = safeCoordinate(rideData.get(Constants.TAG_PICKUP_LNG));
