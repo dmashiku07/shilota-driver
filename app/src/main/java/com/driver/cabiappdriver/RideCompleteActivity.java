@@ -246,6 +246,21 @@ public class RideCompleteActivity extends BaseActivity implements View.OnClickLi
             row.setBackground(background);
         }
         int color = highlight ? Color.rgb(192, 40, 10) : Color.rgb(32, 32, 32);
+        int icon = 0;
+        if (label.equals("Passenger") || label.equals("Driver")) icon = android.R.drawable.ic_menu_myplaces;
+        else if (label.equals("Licence plate")) icon = android.R.drawable.ic_menu_directions;
+        else if (label.equals("Pickup") || label.equals("Drop-off")) icon = android.R.drawable.ic_menu_mylocation;
+        else if (label.equals("Distance (km)")) icon = android.R.drawable.ic_menu_compass;
+        else if (label.equals("Duration")) icon = android.R.drawable.ic_menu_recent_history;
+        else if (label.equals("Payment")) icon = android.R.drawable.ic_menu_agenda;
+        if (icon != 0) {
+            ImageView image = new ImageView(this);
+            image.setImageResource(icon);
+            image.setColorFilter(Color.rgb(32, 32, 32));
+            LinearLayout.LayoutParams iconParams = new LinearLayout.LayoutParams(dp(18), dp(18));
+            iconParams.rightMargin = dp(8);
+            row.addView(image, iconParams);
+        }
         TextView left = receiptLabel(label, highlight ? 18 : 14, highlight, color);
         TextView right = receiptLabel(value, highlight ? 18 : 14, highlight, color);
         right.setGravity(Gravity.END);

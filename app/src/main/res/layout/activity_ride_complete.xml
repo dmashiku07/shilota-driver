@@ -11,7 +11,7 @@
             android:id="@+id/appBar"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="@color/white"
+            android:background="@color/colorPrimary"
             android:elevation="0dp"
             android:theme="@style/ThemeOverlay.AppCompat.Light"
             android:stateListAnimator="@null">
@@ -34,7 +34,7 @@
                     android:paddingBottom="0dp"
                     android:fontFamily="@font/font_regular"
                     android:text="Ride Receipt"
-                    android:textColor="@color/textPrimary"
+                    android:textColor="@color/white"
                     android:textSize="@dimen/driver_type_heading"
                     android:gravity="center_vertical"
                     android:paddingLeft="12dp"
