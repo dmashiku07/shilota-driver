@@ -236,7 +236,6 @@ public class RideActivity extends BaseActivity implements View.OnClickListener {
                 try {
 
                     HashMap<String, String> rideData = response.body();
-                    Log.v(TAG, "RideDetailRes=" + rideData);
                     if (rideData != null && !rideData.isEmpty()) {
                         if (Constants.TRUE.equals(rideData.get("status"))) {
                             rideData.put(Constants.TAG_ONRIDE_ID, onride_id);

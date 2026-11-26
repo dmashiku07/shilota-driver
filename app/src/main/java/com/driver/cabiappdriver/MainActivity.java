@@ -227,6 +227,16 @@ public class MainActivity extends BaseActivity
         if (dashboardData == null || subscriptionUsageSummary == null) {
             return;
         }
+        if (dashboardData.subscription_eligible == null || dashboardData.subscription_eligible.trim().isEmpty()) {
+            subscriptionUsageSummary.setText("Subscription status unavailable");
+            return;
+        }
+        if (!Constants.TRUE.equalsIgnoreCase(dashboardData.subscription_eligible)) {
+            String message = dashboardData.subscription_message;
+            subscriptionUsageSummary.setText(message == null || message.trim().isEmpty()
+                    ? "Driver access unavailable" : message);
+            return;
+        }
         if (Constants.TRUE.equalsIgnoreCase(dashboardData.subscription_is_unlimited)) {
             subscriptionUsageSummary.setText(getString(R.string.unlimited_rides_badge));
             return;
