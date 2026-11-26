@@ -128,7 +128,7 @@ public class MainActivity extends BaseActivity
     ImageView navBtn, notifyBtn, appName;
     NavigationView navigationView;
     LinearLayout usrLayout;
-    TextView userName, onlineText, driverName, rating, activecount, completedcount, totalkm, earnedamount, earning, monthlyearning, bookings, totalearning, cashcollected, availableamount, subscriptionUsageSummary;
+    TextView userName, onlineText, driverName, rating, activecount, completedcount, totalkm, earnedamount, earning, weeklyearning, monthlyearning, bookings, totalearning, cashcollected, availableamount, subscriptionUsageSummary;
     NetworkReceiver receiver;
     GraphView graph;
     Notification notification;
@@ -260,6 +260,7 @@ public class MainActivity extends BaseActivity
         totalkm = findViewById(R.id.totalkm);
         earnedamount = findViewById(R.id.earnedamount);
         earning = findViewById(R.id.earning);
+        weeklyearning = findViewById(R.id.weeklyearning);
         monthlyearning = findViewById(R.id.monthlyearning);
         bookings = findViewById(R.id.bookings);
         totalearning = findViewById(R.id.totalearning);
@@ -744,6 +745,7 @@ public class MainActivity extends BaseActivity
                     totalkm.setText(dashboardData.ad_km);
                     earnedamount.setText(dashboardData.ad_earning);
                     earning.setText("Unavailable");
+                    weeklyearning.setText("Unavailable");
                     monthlyearning.setText("Unavailable");
 
                     if (dashboardData.livestatus.equalsIgnoreCase("true")) {
@@ -863,11 +865,16 @@ public class MainActivity extends BaseActivity
     }
 
     private void loadDashboardEarnings() {
-        Calendar today = Calendar.getInstance();
+        java.util.TimeZone tanzania = java.util.TimeZone.getTimeZone("Africa/Dar_es_Salaam");
+        Calendar today = Calendar.getInstance(tanzania);
         Calendar monthStart = (Calendar) today.clone();
         monthStart.set(Calendar.DAY_OF_MONTH, 1);
+        Calendar weekStart = (Calendar) today.clone();
+        weekStart.add(Calendar.DAY_OF_YEAR, -6);
         SimpleDateFormat dateFormat = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
+        dateFormat.setTimeZone(tanzania);
         loadDashboardEarningsRange(dateFormat.format(today.getTime()), dateFormat.format(today.getTime()), earning);
+        loadDashboardEarningsRange(dateFormat.format(weekStart.getTime()), dateFormat.format(today.getTime()), weeklyearning);
         loadDashboardEarningsRange(dateFormat.format(monthStart.getTime()), dateFormat.format(today.getTime()), monthlyearning);
     }
 

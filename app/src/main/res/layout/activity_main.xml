@@ -376,7 +376,7 @@
                                 android:layout_below="@id/total_earnings"
                                 android:layout_marginTop="8dp"
                                 android:fontFamily="@font/font_regular"
-                                android:text="@string/driver_zero_amount"
+                                android:text="Unavailable"
                                 android:textColor="@color/white"
                                 android:textSize="@dimen/driver_type_total"
                                 android:textStyle="bold"
@@ -384,10 +384,31 @@
                                 android:paddingStart="0dp"
                                 android:paddingEnd="0dp" />
                             <TextView
-                                android:id="@+id/monthly_earnings_label"
+                                android:id="@+id/weekly_earnings_label"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_below="@id/earning"
+                                android:layout_marginTop="16dp"
+                                android:fontFamily="@font/font_regular"
+                                android:text="Earnings: last 7 days"
+                                android:textColor="@color/white"
+                                android:textSize="@dimen/driver_type_caption" />
+                            <TextView
+                                android:id="@+id/weeklyearning"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_below="@id/weekly_earnings_label"
+                                android:layout_marginTop="6dp"
+                                android:fontFamily="@font/font_regular"
+                                android:text="Unavailable"
+                                android:textColor="@color/white"
+                                android:textSize="@dimen/driver_type_heading"
+                                android:textStyle="bold" />
+                            <TextView
+                                android:id="@+id/monthly_earnings_label"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_below="@id/weeklyearning"
                                 android:layout_marginTop="16dp"
                                 android:fontFamily="@font/font_regular"
                                 android:text="@string/this_month_earnings"
@@ -400,7 +421,7 @@
                                 android:layout_below="@id/monthly_earnings_label"
                                 android:layout_marginTop="6dp"
                                 android:fontFamily="@font/font_regular"
-                                android:text="@string/driver_zero_amount"
+                                android:text="Unavailable"
                                 android:textColor="@color/white"
                                 android:textSize="@dimen/driver_type_heading"
                                 android:textStyle="bold" />
