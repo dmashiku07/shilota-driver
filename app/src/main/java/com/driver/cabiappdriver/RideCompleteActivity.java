@@ -20,6 +20,12 @@ import androidx.databinding.DataBindingUtil;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.View;
+import android.view.Gravity;
+import android.view.ViewGroup;
+import android.graphics.drawable.GradientDrawable;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import com.bumptech.glide.Glide;
@@ -82,18 +88,7 @@ public class RideCompleteActivity extends BaseActivity implements View.OnClickLi
 
     private void setPaymentData() {
         if (rideData != null && !rideData.isEmpty()) {
-            boolean directToDriver = "1".equals(rideData.get("payment_direct_to_driver"));
-            Glide.with(this).load(rideData.get("user_image"))
-                    .apply(new RequestOptions().error(R.drawable.temp))
-                    .thumbnail(0.5f).into(binding.userImage);
-            binding.userName.setText(rideData.get("username"));
-            binding.receiptDetails.setText(styledReceipt());
-            binding.rideFare.setText(Constants.currency_symbol + " " + rideData.get("ride_fare"));
-            binding.totalBill.setText(Constants.currency_symbol + " " + rideData.get("ride_total"));
-            binding.total.setText(Constants.currency_symbol + " " + rideData.get("ride_total"));
-            binding.paymenttype.setText(directToDriver
-                    ? getString(R.string.paid_directly_to_driver)
-                    : rideData.get("payment_type"));
+            renderReceipt(binding.summary);
         }
     }
 
@@ -201,19 +196,99 @@ public class RideCompleteActivity extends BaseActivity implements View.OnClickLi
     }
 
     private void writeReceipt(OutputStream output) throws Exception {
-        TextPaint paint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
-        paint.setColor(Color.rgb(35, 35, 35));
-        paint.setTextSize(34f);
-        SpannableString content = styledReceipt();
-        StaticLayout text = StaticLayout.Builder.obtain(content, 0, content.length(), paint, 920)
-                .setAlignment(Layout.Alignment.ALIGN_NORMAL).setLineSpacing(12f, 1f).build();
-        Bitmap bitmap = Bitmap.createBitmap(1000, text.getHeight() + 100, Bitmap.Config.ARGB_8888);
+        LinearLayout receipt = new LinearLayout(this);
+        receipt.setOrientation(LinearLayout.VERTICAL);
+        int inset = dp(20);
+        receipt.setPadding(inset, inset, inset, inset);
+        receipt.setBackgroundColor(Color.WHITE);
+        renderReceipt(receipt);
+        int width = dp(400);
+        receipt.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+        receipt.layout(0, 0, width, receipt.getMeasuredHeight());
+        Bitmap bitmap = Bitmap.createBitmap(width, receipt.getMeasuredHeight(), Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(bitmap);
         canvas.drawColor(Color.WHITE);
-        canvas.translate(40, 50);
-        text.draw(canvas);
+        receipt.draw(canvas);
         if (!bitmap.compress(Bitmap.CompressFormat.JPEG, 95, output)) throw new Exception("Image creation failed");
         bitmap.recycle();
+    }
+
+    private int dp(float value) { return Math.round(value * getResources().getDisplayMetrics().density); }
+
+    private TextView receiptLabel(String text, int size, boolean bold, int color) {
+        TextView view = new TextView(this);
+        view.setText(text);
+        view.setTextSize(size);
+        view.setTextColor(color);
+        if (bold) view.setTypeface(null, Typeface.BOLD);
+        return view;
+    }
+
+    private void receiptDivider(LinearLayout target) {
+        View divider = new View(this);
+        divider.setBackgroundColor(Color.rgb(245, 157, 125));
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1));
+        params.topMargin = dp(10);
+        params.bottomMargin = dp(10);
+        target.addView(divider, params);
+    }
+
+    private void receiptRow(LinearLayout target, String label, String value, boolean highlight) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(dp(4), dp(4), dp(4), dp(4));
+        if (highlight) {
+            GradientDrawable background = new GradientDrawable();
+            background.setColor(Color.rgb(255, 236, 222));
+            background.setCornerRadius(dp(8));
+            row.setBackground(background);
+        }
+        int color = highlight ? Color.rgb(192, 40, 10) : Color.rgb(32, 32, 32);
+        TextView left = receiptLabel(label, highlight ? 18 : 14, highlight, color);
+        TextView right = receiptLabel(value, highlight ? 18 : 14, highlight, color);
+        right.setGravity(Gravity.END);
+        row.addView(left, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        row.addView(right, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.1f));
+        target.addView(row);
+    }
+
+    private void renderReceipt(LinearLayout target) {
+        target.removeAllViews();
+        LinearLayout brand = new LinearLayout(this);
+        brand.setGravity(Gravity.CENTER_VERTICAL);
+        ImageView logo = new ImageView(this);
+        logo.setImageResource(R.drawable.app_logo);
+        logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        brand.addView(logo, new LinearLayout.LayoutParams(dp(38), dp(48)));
+        TextView wordmark = receiptLabel("Shilota", 24, true, Color.rgb(201, 45, 12));
+        LinearLayout.LayoutParams wordmarkParams = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        wordmarkParams.leftMargin = dp(8);
+        brand.addView(wordmark, wordmarkParams);
+        target.addView(brand);
+        TextView title = receiptLabel("Receipt " + valueOrDash(onride_id), 18, true, Color.BLACK);
+        title.setPadding(0, dp(8), 0, 0);
+        target.addView(title);
+        target.addView(receiptLabel(formatReceiptDate(rideData.get("drop_time")), 14, false, Color.DKGRAY));
+        receiptDivider(target);
+        receiptRow(target, "Passenger", valueOrDash(rideData.get("username")), false);
+        receiptRow(target, "Driver", valueOrDash(rideData.get("driver_name")), false);
+        receiptRow(target, "Licence plate", valueOrDash(rideData.get("vehicle_no")), false);
+        receiptDivider(target);
+        receiptRow(target, "Pickup", valueOrDash(rideData.get("pickup_location")), false);
+        receiptRow(target, "Drop-off", valueOrDash(rideData.get("drop_location")), false);
+        receiptDivider(target);
+        receiptRow(target, "Distance (km)", valueOrDash(rideData.get("distance")), false);
+        receiptRow(target, "Duration", valueOrDash(rideData.get("duration")), false);
+        receiptDivider(target);
+        receiptRow(target, "Fare", moneyOrMissing(rideData.get("basefare")), false);
+        receiptRow(target, "Booking fee", moneyOrMissing(rideData.get("booking_fee")), false);
+        receiptRow(target, "LATRA levy deduction (0.5%)", moneyOrMissing(rideData.get("latra_levy")), false);
+        receiptRow(target, "Tolls", moneyOrMissing(rideData.get("toll_fee")), false);
+        receiptRow(target, "Total", moneyOrMissing(rideData.get("ride_total")), true);
+        receiptRow(target, "Payment", valueOrDash(rideData.get("payment_type")), false);
+        receiptDivider(target);
     }
 
     private String receiptText() {
