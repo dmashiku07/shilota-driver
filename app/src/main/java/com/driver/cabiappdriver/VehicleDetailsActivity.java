@@ -202,6 +202,9 @@ public class VehicleDetailsActivity extends BaseActivity implements View.OnClick
         map.put("service_types", serviceTypesToCsv());
         map.put(Constants.TAG_AMENITITES, "" + listToJSONArray());
         map.put(Constants.TAG_VEHICLE_NUMBER, detailsBinding.vehicleNumber.getText().toString());
+        map.put("vehicle_chasis_number", detailsBinding.vehicleChassisNumber.getText().toString().trim());
+        map.put("vehicle_registration_date", detailsBinding.vehicleRegistrationDate.getText().toString().trim());
+        map.put("licence_category", detailsBinding.driverLicenceCategory.getText().toString().trim());
         map.put(Constants.TAG_LICENSE_NO, detailsBinding.licenceNumber.getText().toString());
         map.put(Constants.TAG_INSURANCE_NO, detailsBinding.insuranceNumber.getText().toString());
         map.put(Constants.TAG_BOOK_NO, detailsBinding.rcBookNumber.getText().toString());
@@ -224,7 +227,6 @@ public class VehicleDetailsActivity extends BaseActivity implements View.OnClick
             e.printStackTrace();
         }
 
-        Log.v(TAG, "postVehicleDetailsParams:" + map);
         Call<HashMap<String, String>> call3 = apiInterface.postVehicleDetails(GetSet.getToken(), map);
         call3.enqueue(new Callback<HashMap<String, String>>() {
             @Override
@@ -232,7 +234,9 @@ public class VehicleDetailsActivity extends BaseActivity implements View.OnClick
                 hideLoading();
                 try {
                     HashMap<String, String> data = response.body();
-                    if (data != null && data.get(Constants.TAG_STATUS).equals("true")) {
+                    if (data != null && "true".equals(data.get(Constants.TAG_STATUS)) && !"true".equals(data.get("latra_fields_saved"))) {
+                        Toast.makeText(VehicleDetailsActivity.this, "The server could not confirm the LATRA details were saved. Please contact support.", Toast.LENGTH_LONG).show();
+                    } else if (data != null && "true".equals(data.get(Constants.TAG_STATUS))) {
                         saveVehicleDetailsToPrefs();
                         VehicleInspectionActivity.saveSectionStatus("vehicle_details", data.get(Constants.TAG_VEHICLE_DETAILS));
                         //      Toast.makeText(VehicleDetailsActivity.this, data.getItem(Constants.TAG_MESSSAGE), Toast.LENGTH_SHORT).show();
@@ -305,6 +309,9 @@ public class VehicleDetailsActivity extends BaseActivity implements View.OnClick
     private void fillVehicleDetails(VehicleData vehicleData) {
         setTextIfPresent(detailsBinding.vehicleName, vehicleData.vehicle_name);
         setTextIfPresent(detailsBinding.vehicleNumber, vehicleData.vehicle_number);
+        setTextIfPresent(detailsBinding.vehicleChassisNumber, vehicleData.vehicle_chasis_number);
+        setTextIfPresent(detailsBinding.vehicleRegistrationDate, vehicleData.vehicle_registration_date);
+        setTextIfPresent(detailsBinding.driverLicenceCategory, vehicleData.licence_category);
         setTextIfPresent(detailsBinding.noOfSeats, vehicleData.available_seats);
         setTextIfPresent(detailsBinding.licenceNumber, vehicleData.licence_no);
         setTextIfPresent(detailsBinding.licenceExpiryDate, vehicleData.licence_date);
@@ -700,6 +707,15 @@ public class VehicleDetailsActivity extends BaseActivity implements View.OnClick
             } else if (isBlank(detailsBinding.licenceNumber.getText())) {
                 detailsBinding.licenceNumber.setError("Enter license number");
                 detailsBinding.licenceNumber.requestFocus();
+            } else if (isBlank(detailsBinding.vehicleChassisNumber.getText())) {
+                detailsBinding.vehicleChassisNumber.setError("Enter vehicle chassis number");
+                detailsBinding.vehicleChassisNumber.requestFocus();
+            } else if (!validRegistrationDate(detailsBinding.vehicleRegistrationDate.getText().toString())) {
+                detailsBinding.vehicleRegistrationDate.setError("Enter a valid date as YYYY-MM-DD");
+                detailsBinding.vehicleRegistrationDate.requestFocus();
+            } else if (isBlank(detailsBinding.driverLicenceCategory.getText())) {
+                detailsBinding.driverLicenceCategory.setError("Enter licence category");
+                detailsBinding.driverLicenceCategory.requestFocus();
             } else if (isBlank(detailsBinding.licenceDoc.getText())) {
                 ApplicationClass.defaultSnack(VehicleDetailsActivity.this.findViewById(R.id.activity_vehicle_details), "Select license document", "alert");
             } else if (isBlank(detailsBinding.licenceExpiryDate.getText())) {
@@ -767,6 +783,16 @@ public class VehicleDetailsActivity extends BaseActivity implements View.OnClick
             rcIntent.putExtra(Intent.EXTRA_MIME_TYPES, mimeTypes);
             startActivityForResult(rcIntent, 7);
         }
+    }
+
+    private boolean validRegistrationDate(String text) {
+        if (!text.matches("\\d{4}-\\d{2}-\\d{2}")) return false;
+        try {
+            java.text.SimpleDateFormat format = new java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US);
+            format.setLenient(false);
+            java.util.Date date = format.parse(text);
+            return date != null && !date.after(new java.util.Date());
+        } catch (java.text.ParseException error) { return false; }
     }
 
 

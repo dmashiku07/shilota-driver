@@ -93,6 +93,15 @@
                         android:textColorHint="@color/driver_muted"
                         app:backgroundTint="@null" />
                 </com.google.android.material.textfield.TextInputLayout>
+                <EditText
+                    android:id="@+id/driverLicenceNumber"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/driver_field"
+                    android:minHeight="48dp"
+                    android:padding="12dp"
+                    android:hint="Driver licence number"
+                    android:inputType="textCapCharacters" />
                 <com.google.android.material.textfield.TextInputLayout
                     android:id="@+id/emaillay"
                     android:layout_width="match_parent"
@@ -197,7 +206,7 @@
                         android:background="@drawable/driver_field"
                         android:minHeight="48dp"
                         android:ellipsize="end"
-                        android:focusableInTouchMode="false"
+                        android:focusableInTouchMode="true"
                         android:fontFamily="@font/font_regular"
                         android:hint="@string/location"
                         android:inputType="textCapSentences"

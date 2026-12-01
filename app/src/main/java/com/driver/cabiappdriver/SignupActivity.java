@@ -113,9 +113,6 @@ public class SignupActivity extends BaseActivity implements View.OnClickListener
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_signup);
         binding = DataBindingUtil.setContentView(this, R.layout.activity_signup);
-        Places.initialize(this, BuildConfig.API_KEY);
-
-        placesClient = Places.createClient(this);
 
         backBtn = findViewById(R.id.backBtn);
         binding.name.setFilters(new InputFilter[]{ApplicationClass.EMOJI_FILTER, ApplicationClass.NUMBER_FILTER, new InputFilter.LengthFilter(30)});
@@ -140,7 +137,6 @@ public class SignupActivity extends BaseActivity implements View.OnClickListener
         backBtn.setOnClickListener(this);
         binding.signin.setOnClickListener(this);
         binding.next.setOnClickListener(this);
-        binding.location.setOnClickListener(this);
 
         requestLocationAccessIfNeeded();
 
@@ -151,10 +147,13 @@ public class SignupActivity extends BaseActivity implements View.OnClickListener
         super.onActivityResult(requestCode, resultCode, data);
 
         if (requestCode == APP_REQUEST_CODE) {
-            if (resultCode == RESULT_OK) {
+            if (resultCode == RESULT_OK && data != null) {
                 String countrycode = data.getStringExtra("countrycode");
                 String phonenumber = data.getStringExtra("phonenumber");
-                Log.e(TAG,"PHONE NUMBER : " + countrycode +"," + phonenumber);
+                if (countrycode == null || countrycode.trim().isEmpty() || phonenumber == null || phonenumber.trim().isEmpty()) {
+                    Toast.makeText(this, "Phone verification was not completed. Please try again.", Toast.LENGTH_LONG).show();
+                    return;
+                }
                 signin(phonenumber, countrycode);
                 // Successfully signed in
               /*  FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
@@ -234,33 +233,37 @@ public class SignupActivity extends BaseActivity implements View.OnClickListener
     }
 
     private void signup() {
+        binding.next.setEnabled(false);
         progressDialog.show();
         Map<String, String> map = new HashMap<>();
         map.put(Constants.TAG_FULL_NAME, binding.name.getText().toString());
+        map.put("driver_license_number", binding.driverLicenceNumber.getText().toString().trim());
         map.put(Constants.TAG_EMAIL, binding.email.getText().toString());
         map.put(Constants.TAG_PASSWORD, binding.password.getText().toString());
         map.put(Constants.TAG_LOCATION, binding.location.getText().toString());
         map.put(Constants.TAG_LATITUDE, String.valueOf(lat));
         map.put(Constants.TAG_LONGITUDE, String.valueOf(lng));
 
-        Log.v(TAG, "signUpParams" + map);
         Call<HashMap<String, String>> call3 = apiInterface.signup(map);
         call3.enqueue(new Callback<HashMap<String, String>>() {
             @Override
             public void onResponse(Call<HashMap<String, String>> call, Response<HashMap<String, String>> response) {
                 try {
                     HashMap<String, String> data = response.body();
-                    if (data.get(Constants.TAG_STATUS).equals("true")) {
+                    if (data != null && "true".equals(data.get(Constants.TAG_STATUS))) {
                       //  verifyMobileNo();
                         Intent intent = new Intent(SignupActivity.this, ActivityEnterPhoneNumber.class);
                         startActivityForResult(intent, APP_REQUEST_CODE);
-                    } else if (data.get(Constants.TAG_STATUS).equals("false")) {
+                    } else if (data != null && "false".equals(data.get(Constants.TAG_STATUS))) {
                         Toast.makeText(SignupActivity.this, data.get(Constants.TAG_MESSSAGE), Toast.LENGTH_SHORT).show();
+                    } else {
+                        Toast.makeText(SignupActivity.this, "Registration could not be confirmed. Please try again.", Toast.LENGTH_LONG).show();
                     }
                 } catch (Exception e) {
-
+                    Toast.makeText(SignupActivity.this, "Unable to finish registration. Please try signing in.", Toast.LENGTH_LONG).show();
                     e.printStackTrace();
                 }
+                binding.next.setEnabled(true);
                 progressDialog.dismiss();
 
             }
@@ -268,7 +271,9 @@ public class SignupActivity extends BaseActivity implements View.OnClickListener
             @Override
             public void onFailure(Call<HashMap<String, String>> call, Throwable t) {
                 progressDialog.dismiss();
+                binding.next.setEnabled(true);
                 call.cancel();
+                Toast.makeText(SignupActivity.this, "Unable to connect. Please check your connection and try again.", Toast.LENGTH_LONG).show();
             }
         });
     }
@@ -280,7 +285,6 @@ public class SignupActivity extends BaseActivity implements View.OnClickListener
         map.put(Constants.TAG_PASSWORD, binding.password.getText().toString());
         map.put(Constants.TAG_COUNTRY_CODE, countryCode);
         map.put(Constants.TAG_PHONE_NUMBER, phoneNumber);
-        Log.v(TAG, "signInParams:" + map);
         Call<UserData> call3 = apiInterface.signin(map);
         call3.enqueue(new Callback<UserData>() {
             @Override
@@ -290,7 +294,7 @@ public class SignupActivity extends BaseActivity implements View.OnClickListener
                     progressDialog.dismiss();
 
 
-                    if (userdata.status.equals("true")) {
+                    if (userdata != null && "true".equals(userdata.status) && userdata.user_id != null && !userdata.user_id.trim().isEmpty() && userdata.token != null && !userdata.token.trim().isEmpty()) {
 
                         // A newly registered driver cannot have completed vehicle details yet.
                         // Do not reuse a stale static/persisted status from a previous session.
@@ -321,8 +325,8 @@ public class SignupActivity extends BaseActivity implements View.OnClickListener
                         GetSet.setWallet(userdata.walletmoney);
                         addDeviceId(SignupActivity.this);
 
-                    } else if (userdata.status.equals("false")) {
-                        Toast.makeText(getApplicationContext(), userdata.message, Toast.LENGTH_SHORT).show();
+                    } else {
+                        Toast.makeText(getApplicationContext(), userdata != null && userdata.message != null ? userdata.message : "Unable to confirm your account. Please sign in again.", Toast.LENGTH_LONG).show();
                         progressDialog.dismiss();
                     }
                 } catch (Exception e) {
@@ -337,6 +341,7 @@ public class SignupActivity extends BaseActivity implements View.OnClickListener
                 Log.e(TAG, "signInError: " + t.getMessage());
                 progressDialog.dismiss();
                 call.cancel();
+                Toast.makeText(SignupActivity.this, "Unable to sign in. Please check your connection and try again.", Toast.LENGTH_LONG).show();
             }
         });
     }
@@ -354,13 +359,11 @@ public class SignupActivity extends BaseActivity implements View.OnClickListener
         map.put("device_id", deviceId);
         map.put("lang_type", LocaleManager.getLanguageCode(this));
 
-        Log.v(TAG, "addDeviceIdParams= " + map);
         Call<Map<String, String>> call3 = apiInterface.pushsignin(GetSet.getToken(), map);
         call3.enqueue(new Callback<Map<String, String>>() {
             @Override
             public void onResponse(Call<Map<String, String>> call, Response<Map<String, String>> response) {
                 Map<String, String> data = response.body();
-                Log.v(TAG, "addDeviceIdResponse= " + data);
                 /*Intent nextIntent = new Intent(SignupActivity.this, VehicleDetailsActivity.class);
                 nextIntent.putExtra("from", "signup");
                 startActivity(nextIntent);*/
@@ -373,6 +376,8 @@ public class SignupActivity extends BaseActivity implements View.OnClickListener
             public void onFailure(Call<Map<String, String>> call, Throwable t) {
                 call.cancel();
                 progressDialog.dismiss();
+                Toast.makeText(SignupActivity.this, "Signed in, but notifications could not be registered.", Toast.LENGTH_LONG).show();
+                startActivity(new Intent(SignupActivity.this, VehicleInspectionActivity.class));
             }
         });
 
@@ -410,6 +415,9 @@ public class SignupActivity extends BaseActivity implements View.OnClickListener
                 binding.namelay.setError(getString(R.string.fullname_error));
                 requestFocus(binding.name);
 
+            } else if (binding.driverLicenceNumber.getText().toString().trim().isEmpty()) {
+                binding.driverLicenceNumber.setError("Enter your driver licence number");
+                requestFocus(binding.driverLicenceNumber);
             } else if (binding.email.getText().toString().equals("")) {
                 binding.emaillay.setError(getString(R.string.emailempty_error));
                 requestFocus(binding.email);

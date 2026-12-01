@@ -289,6 +289,9 @@
                             android:minHeight="48dp"
                             android:gravity="start|center_vertical" />
                     </com.google.android.material.textfield.TextInputLayout>
+                    <EditText android:id="@+id/vehicleChassisNumber" android:layout_width="match_parent" android:layout_height="wrap_content" android:background="@drawable/driver_field" android:minHeight="48dp" android:padding="12dp" android:hint="Vehicle chassis number" android:inputType="textCapCharacters" />
+                    <EditText android:id="@+id/vehicleRegistrationDate" android:layout_width="match_parent" android:layout_height="wrap_content" android:background="@drawable/driver_field" android:minHeight="48dp" android:padding="12dp" android:hint="Vehicle registration date (YYYY-MM-DD)" android:inputType="text" />
+                    <EditText android:id="@+id/driverLicenceCategory" android:layout_width="match_parent" android:layout_height="wrap_content" android:background="@drawable/driver_field" android:minHeight="48dp" android:padding="12dp" android:hint="Driver licence category" android:inputType="textCapCharacters" />
                 </LinearLayout>
                 <View
                     android:layout_width="match_parent"
