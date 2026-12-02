@@ -427,6 +427,8 @@ public class MyFirebaseMessagingService extends FirebaseMessagingService {
         intent.putExtra("ride_stops", data.get("ride_stops"));
         intent.putExtra("onride_otp", data.get("onride_otp"));
         intent.putExtra("approx_price", data.get("approx_price"));
+        intent.putExtra("toll_fee", data.get("toll_fee"));
+        intent.putExtra("toll_status", data.get("toll_status"));
         intent.putExtra("pricing_mode", data.get("pricing_mode"));
         intent.putExtra("request_type", data.get("request_type"));
         intent.putExtra("passenger_offered_price", data.get("passenger_offered_price"));

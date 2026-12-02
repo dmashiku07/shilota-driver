@@ -106,6 +106,10 @@ public class TimerActivity extends BaseActivity implements View.OnClickListener 
         txtDropLocation = findViewById(R.id.txtDropLocation);
         offerPriceInput = findViewById(R.id.offerPriceInput);
         requestTripEstimate = findViewById(R.id.requestTripEstimate);
+        TextView tollEstimate = findViewById(R.id.requestTollEstimate);
+        String routeToll = getIntent().getStringExtra("toll_fee");
+        tollEstimate.setText(routeToll == null || routeToll.trim().isEmpty()
+                ? "Route toll unavailable" : "Route toll: TSh " + routeToll);
         requestPickupEstimate = findViewById(R.id.requestPickupEstimate);
 
         numberFormat = NumberFormat.getInstance(Locale.ENGLISH);

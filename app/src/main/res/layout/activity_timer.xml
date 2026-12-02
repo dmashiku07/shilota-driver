@@ -113,6 +113,17 @@
                 android:textColor="@color/textPrimary"
                 android:text="@string/request_trip_unavailable" />
             <TextView
+                android:id="@+id/requestTollEstimate"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:padding="12dp"
+                android:background="@drawable/driver_soft_card"
+                android:fontFamily="@font/font_regular"
+                android:textSize="@dimen/driver_type_body"
+                android:textColor="@color/textPrimary"
+                android:text="Route toll unavailable" />
+            <TextView
                 android:id="@+id/textViewTime"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
