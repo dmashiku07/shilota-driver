@@ -17,6 +17,7 @@ import com.driver.model.SubscriptionPlanData;
 import com.driver.model.SubscriptionPurchaseData;
 import com.driver.model.UserData;
 import com.driver.model.VehicleData;
+import com.google.gson.JsonObject;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -129,6 +130,14 @@ public interface ApiInterface {
     @FormUrlEncoded
     @POST("driverapi/routepath")
     Call<HashMap<String, String>> routePath(@Header("Authorization") String user_token, @FieldMap Map<String, String> params);
+
+    @FormUrlEncoded
+    @POST("driverapi/tolls/review")
+    Call<JsonObject> reviewTolls(@Header("Authorization") String user_token, @FieldMap Map<String, String> params);
+
+    @FormUrlEncoded
+    @POST("driverapi/tolls/confirm")
+    Call<JsonObject> confirmTolls(@Header("Authorization") String user_token, @FieldMap Map<String, String> params);
 
     @FormUrlEncoded
     @POST("driverapi/completeride")

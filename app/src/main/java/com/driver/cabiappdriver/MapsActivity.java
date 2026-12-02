@@ -87,6 +87,9 @@ import org.maplibre.android.maps.Style;
 import org.maplibre.android.maps.SupportMapFragment;
 import com.google.android.gms.tasks.OnSuccessListener;
 import com.driver.cabiappdriver.R;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -297,6 +300,7 @@ public class MapsActivity extends FragmentActivity implements OnMapReadyCallback
             return;
         }
         apiInterface = ApiClient.getClient().create(ApiInterface.class);
+        findViewById(R.id.reviewTolls).setOnClickListener(view -> reviewTripTolls());
         initRideLocationSocket();
 
         double pickupLat = safeCoordinate(rideData.get(Constants.TAG_PICKUP_LAT));
@@ -917,6 +921,86 @@ public class MapsActivity extends FragmentActivity implements OnMapReadyCallback
         }
     }
 
+    private List<LatLng> latestTripRoute;
+    private long lastAutomaticTollCheck;
+
+    private void reviewTripTolls() {
+        if ("onride".equals(rideData.get("from")) && latestTripRoute != null) {
+            submitTollRoute(latestTripRoute, true);
+            return;
+        }
+        double pickupLat = safeCoordinate(rideData.get(Constants.TAG_PICKUP_LAT));
+        double pickupLng = safeCoordinate(rideData.get(Constants.TAG_PICKUP_LNG));
+        double dropLat = safeCoordinate(rideData.get(Constants.TAG_DROP_LAT));
+        double dropLng = safeCoordinate(rideData.get(Constants.TAG_DROP_LNG));
+        if (!hasUsableLocation(pickupLat, pickupLng) || !hasUsableLocation(dropLat, dropLng)) {
+            Toast.makeText(this, "Trip route is unavailable", Toast.LENGTH_LONG).show(); return;
+        }
+        HashMap<String, String> params = new HashMap<>();
+        params.put(Constants.TAG_USER_ID, GetSet.getUserId());
+        params.put("pickup_lat", String.valueOf(pickupLat)); params.put("pickup_lng", String.valueOf(pickupLng));
+        params.put("drop_lat", String.valueOf(dropLat)); params.put("drop_lng", String.valueOf(dropLng));
+        String stops = rideData.get("ride_stops"); params.put("ride_stops", stops == null ? "[]" : stops);
+        apiInterface.routePath(GetSet.getToken(), params).enqueue(new Callback<HashMap<String, String>>() {
+            @Override public void onResponse(Call<HashMap<String, String>> call, Response<HashMap<String, String>> response) {
+                HashMap<String, String> body = response.body();
+                String encoded = body == null ? null : body.get("encoded_polyline");
+                if (encoded == null || encoded.isEmpty()) { Toast.makeText(MapsActivity.this, "Unable to check this route for tolls", Toast.LENGTH_LONG).show(); return; }
+                List<LatLng> route = new DirectionsJSONParser().decodePolyline(encoded);
+                submitTollRoute(route, true);
+            }
+            @Override public void onFailure(Call<HashMap<String, String>> call, Throwable error) { Toast.makeText(MapsActivity.this, "Unable to check this route for tolls", Toast.LENGTH_LONG).show(); }
+        });
+    }
+
+    private void submitTollRoute(List<LatLng> route, boolean interactive) {
+        JSONArray coordinates = new JSONArray();
+        try {
+            for (LatLng point : route) { JSONArray pair = new JSONArray(); pair.put(point.getLongitude()); pair.put(point.getLatitude()); coordinates.put(pair); }
+        } catch (JSONException invalidPoint) {
+            if (interactive) Toast.makeText(this, "Unable to check this route for tolls", Toast.LENGTH_LONG).show();
+            return;
+        }
+        HashMap<String, String> params = new HashMap<>();
+        params.put("onride_id", rideData.get(Constants.TAG_ONRIDE_ID));
+        params.put("coordinates", coordinates.toString());
+        apiInterface.reviewTolls(GetSet.getToken(), params).enqueue(new Callback<JsonObject>() {
+            @Override public void onResponse(Call<JsonObject> call, Response<JsonObject> response) {
+                JsonObject value = response.body();
+                if (!response.isSuccessful() || value == null || !value.has("review")) {
+                    if (interactive) Toast.makeText(MapsActivity.this, "Toll review is unavailable", Toast.LENGTH_LONG).show();
+                    return;
+                }
+                JsonObject review = value.getAsJsonObject("review");
+                JsonArray matches = review.has("matches") && review.get("matches").isJsonArray() ? review.getAsJsonArray("matches") : new JsonArray();
+                android.widget.TextView button = findViewById(R.id.reviewTolls);
+                button.setText(matches.size() > 0 ? "Toll ahead · review" : "Review tolls");
+                if (interactive) showTollReview(review);
+            }
+            @Override public void onFailure(Call<JsonObject> call, Throwable error) {
+                if (interactive) Toast.makeText(MapsActivity.this, "Toll review is unavailable", Toast.LENGTH_LONG).show();
+            }
+        });
+    }
+
+    private void showTollReview(JsonObject review) {
+        JsonArray matches = review.has("matches") && review.get("matches").isJsonArray() ? review.getAsJsonArray("matches") : new JsonArray();
+        if (matches.size() == 0) { new AlertDialog.Builder(this).setTitle("Toll review").setMessage("No verified tolls matched this route. Coverage is incomplete; confirm actual tolls before completing the trip.").setPositiveButton("OK", null).show(); return; }
+        String[] labels = new String[matches.size()]; boolean[] selected = new boolean[matches.size()];
+        for (int i = 0; i < matches.size(); i++) { JsonObject item = matches.get(i).getAsJsonObject(); JsonElement amount = item.get("amount"); labels[i] = item.get("name").getAsString() + " — " + (amount == null || amount.isJsonNull() ? "rate needs verification" : "TSh " + amount.getAsString()); }
+        new AlertDialog.Builder(this).setTitle("Tolls on this route").setMessage("Select only tolls already paid for this trip. Rates and coverage require confirmation.")
+            .setMultiChoiceItems(labels, selected, (dialog, index, checked) -> selected[index] = checked)
+            .setNegativeButton("Not yet paid", null).setPositiveButton("Confirm paid", (dialog, which) -> {
+                JSONArray ids = new JSONArray(); for (int i = 0; i < selected.length; i++) if (selected[i]) ids.put(matches.get(i).getAsJsonObject().get("id").getAsString());
+                if (ids.length() == 0) { Toast.makeText(this, "Select a toll that was paid", Toast.LENGTH_LONG).show(); return; }
+                HashMap<String, String> params = new HashMap<>(); params.put("onride_id", rideData.get(Constants.TAG_ONRIDE_ID)); params.put("route_hash", review.get("route_hash").getAsString()); params.put("selections", ids.toString());
+                apiInterface.confirmTolls(GetSet.getToken(), params).enqueue(new Callback<JsonObject>() {
+                    @Override public void onResponse(Call<JsonObject> c, Response<JsonObject> r) { Toast.makeText(MapsActivity.this, r.isSuccessful() ? "Toll recorded" : "Toll could not be recorded; verify its rate", Toast.LENGTH_LONG).show(); }
+                    @Override public void onFailure(Call<JsonObject> c, Throwable error) { Toast.makeText(MapsActivity.this, "Toll could not be recorded", Toast.LENGTH_LONG).show(); }
+                });
+            }).show();
+    }
+
     private void requestRoadRoute(final LatLng origin, final LatLng destination, List<LatLng> waypoints) {
         HashMap<String, String> params = new HashMap<>();
         params.put(Constants.TAG_USER_ID, GetSet.getUserId());
@@ -954,6 +1038,14 @@ public class MapsActivity extends FragmentActivity implements OnMapReadyCallback
                     return;
                 }
                 drawRoadRoute(routePoints);
+                if ("onride".equals(rideData.get("from"))) {
+                    latestTripRoute = new ArrayList<>(routePoints);
+                    long now = System.currentTimeMillis();
+                    if (now - lastAutomaticTollCheck >= 60000) {
+                        lastAutomaticTollCheck = now;
+                        submitTollRoute(latestTripRoute, false);
+                    }
+                }
             }
 
             @Override

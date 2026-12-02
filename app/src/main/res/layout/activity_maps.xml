@@ -431,4 +431,18 @@
                 android:paddingBottom="10dp" />
         </LinearLayout>
     </RelativeLayout>
+    <TextView
+        android:id="@+id/reviewTolls"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top|end"
+        android:layout_marginTop="16dp"
+        android:layout_marginEnd="12dp"
+        android:background="@drawable/driver_card"
+        android:padding="12dp"
+        android:gravity="center"
+        android:minHeight="48dp"
+        android:text="Review tolls"
+        android:textColor="@color/textPrimary"
+        android:elevation="8dp" />
 </FrameLayout>
