@@ -269,6 +269,13 @@ public class RideCompleteActivity extends BaseActivity implements View.OnClickLi
         target.addView(row);
     }
 
+    private boolean tollNeedsReview() {
+        String status = rideData.get("toll_status");
+        return "crossing_unverified".equals(status) || "stops_unverified".equals(status)
+                || "route_unavailable".equals(status) || "rate_unavailable".equals(status)
+                || "no_configured_tolls".equals(status) || "vehicle_type_unavailable".equals(status);
+    }
+
     private void renderReceipt(LinearLayout target) {
         target.removeAllViews();
         LinearLayout brand = new LinearLayout(this);
@@ -302,6 +309,7 @@ public class RideCompleteActivity extends BaseActivity implements View.OnClickLi
         receiptRow(target, "LATRA levy deduction (0.5%)", moneyOrMissing(rideData.get("latra_levy")), false);
         receiptRow(target, "Tolls", moneyOrMissing(rideData.get("toll_fee")), false);
         receiptRow(target, "Total", moneyOrMissing(rideData.get("ride_total")), true);
+        if (tollNeedsReview()) target.addView(receiptLabel("Toll unavailable; total excludes toll.", 12, false, Color.DKGRAY));
         receiptRow(target, "Payment", valueOrDash(rideData.get("payment_type")), false);
         receiptDivider(target);
     }
@@ -321,6 +329,7 @@ public class RideCompleteActivity extends BaseActivity implements View.OnClickLi
                 + "\nLATRA levy deduction: " + moneyOrMissing(rideData.get("latra_levy"))
                 + "\nTolls: " + moneyOrMissing(rideData.get("toll_fee"))
                 + "\nTotal: " + moneyOrMissing(rideData.get("ride_total"))
+                + (tollNeedsReview() ? "\nToll unavailable; total excludes toll." : "")
                 + "\nPayment: " + valueOrDash(rideData.get("payment_type"));
     }
 
