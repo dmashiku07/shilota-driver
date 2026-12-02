@@ -37,5 +37,13 @@ public class EarningsData {
         @SerializedName("status") public String status;
         @SerializedName("directToDriver") public boolean directToDriver;
         @SerializedName("paidAt") public String paidAt;
+        @SerializedName("breakdown") public Breakdown breakdown;
+    }
+
+    public static class Breakdown {
+        @SerializedName("fare") public Double fare;
+        @SerializedName("bookingFee") public Double bookingFee;
+        @SerializedName("tollFee") public Double tollFee;
+        @SerializedName("latraLevy") public Double latraLevy;
     }
 }

@@ -73,8 +73,17 @@ public class EarningsActivity extends BaseActivity implements View.OnClickListen
         payoutsContainer.removeAllViews(); if (data.payouts.isEmpty()) addEmpty(payoutsContainer, "No payout records for this driver yet.");
         for (EarningsData.Payout payout : data.payouts) payoutsContainer.addView(row(money(payout.amount) + " • " + safe(payout.status), "Rides: " + payout.rideCount + " • " + safe(payout.paymentMethod) + dated(payout.createdAt)));
         receiptsContainer.removeAllViews(); if (data.receipts.isEmpty()) addEmpty(receiptsContainer, "No completed payment receipts in this period.");
-        for (EarningsData.Receipt receipt : data.receipts) receiptsContainer.addView(row(money(receipt.amount) + " • " + safe(receipt.paymentMethod), "Status: " + safe(receipt.status) + (receipt.directToDriver ? " • Paid directly to driver" : "") + (receipt.rideId == null ? "" : " • Ride " + receipt.rideId) + dated(receipt.paidAt)));
+        for (EarningsData.Receipt receipt : data.receipts) {
+            EarningsData.Breakdown b = receipt.breakdown;
+            String details = "Status: " + safe(receipt.status) + (receipt.directToDriver ? " • Paid directly to driver" : "") + (receipt.rideId == null ? "" : " • Ride " + receipt.rideId) + dated(receipt.paidAt)
+                    + "\nFare: " + recordedMoney(b == null ? null : b.fare)
+                    + "  •  Booking fee: " + recordedMoney(b == null ? null : b.bookingFee)
+                    + "\nTolls: " + recordedMoney(b == null ? null : b.tollFee)
+                    + "  •  LATRA levy: " + recordedMoney(b == null ? null : b.latraLevy);
+            receiptsContainer.addView(row(money(receipt.amount) + " • " + safe(receipt.paymentMethod), details));
+        }
     }
+    private String recordedMoney(Double value) { return value == null ? "Not recorded" : money(value); }
     private String safe(String value) { return value == null || value.trim().isEmpty() ? "Not recorded" : value; }
     private String dated(String value) { return value == null || value.trim().isEmpty() ? "" : " • " + (value.length() >= 10 ? value.substring(0, 10) : value); }
     private void showFailure() { payoutsContainer.removeAllViews(); receiptsContainer.removeAllViews(); addEmpty(payoutsContainer, "Unable to load earnings. Please try again."); addEmpty(receiptsContainer, "Unable to load payment receipts. Please try again."); }

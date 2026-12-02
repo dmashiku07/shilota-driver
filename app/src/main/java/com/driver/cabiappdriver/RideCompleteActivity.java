@@ -247,12 +247,12 @@ public class RideCompleteActivity extends BaseActivity implements View.OnClickLi
         }
         int color = highlight ? Color.rgb(192, 40, 10) : Color.rgb(32, 32, 32);
         int icon = 0;
-        if (label.equals("Passenger") || label.equals("Driver")) icon = android.R.drawable.ic_menu_myplaces;
-        else if (label.equals("Licence plate")) icon = android.R.drawable.ic_menu_directions;
-        else if (label.equals("Pickup") || label.equals("Drop-off")) icon = android.R.drawable.ic_menu_mylocation;
+        if (label.equals("Passenger") || label.equals("Driver")) icon = R.drawable.ic_receipt_person;
+        else if (label.equals("Licence plate")) icon = R.drawable.ic_driver_car_marker;
+        else if (label.equals("Pickup") || label.equals("Drop-off")) icon = R.drawable.ic_receipt_location;
         else if (label.equals("Distance (km)")) icon = android.R.drawable.ic_menu_compass;
-        else if (label.equals("Duration")) icon = android.R.drawable.ic_menu_recent_history;
-        else if (label.equals("Payment")) icon = android.R.drawable.ic_menu_agenda;
+        else if (label.equals("Duration")) icon = R.drawable.ic_receipt_time;
+        else if (label.equals("Payment")) icon = R.drawable.ic_receipt_payment;
         if (icon != 0) {
             ImageView image = new ImageView(this);
             image.setImageResource(icon);
@@ -311,7 +311,7 @@ public class RideCompleteActivity extends BaseActivity implements View.OnClickLi
                 + "\nDate: " + formatReceiptDate(rideData.get("drop_time"))
                 + "\nPassenger: " + valueOrDash(rideData.get("username"))
                 + "\nDriver: " + valueOrDash(rideData.get("driver_name"))
-                + "\nLicence plate: " + valueOrDash(rideData.get("vehicle_no"))
+                + "\nLicence plate: " + valueOrDash(rideData.get("license_plate"))
                 + "\nPickup: " + valueOrDash(rideData.get("pickup_location"))
                 + "\nDrop-off: " + valueOrDash(rideData.get("drop_location"))
                 + "\nDistance (km): " + valueOrDash(rideData.get("distance"))
