@@ -289,7 +289,7 @@ public class RideCompleteActivity extends BaseActivity implements View.OnClickLi
         receiptDivider(target);
         receiptRow(target, "Passenger", valueOrDash(rideData.get("username")), false);
         receiptRow(target, "Driver", valueOrDash(rideData.get("driver_name")), false);
-        receiptRow(target, "Licence plate", valueOrDash(rideData.get("vehicle_no")), false);
+        receiptRow(target, "Licence plate", valueOrDash(rideData.get("license_plate")), false);
         receiptDivider(target);
         receiptRow(target, "Pickup", valueOrDash(rideData.get("pickup_location")), false);
         receiptRow(target, "Drop-off", valueOrDash(rideData.get("drop_location")), false);

@@ -274,7 +274,7 @@
                             android:textAlignment="viewStart"
                             android:background="@drawable/driver_field"
                             android:fontFamily="@font/font_regular"
-                            android:hint="@string/vehicle_number"
+                            android:hint="Vehicle registration plate"
                             android:inputType="textEmailAddress"
                             android:maxLength="30"
                             android:paddingBottom="10dp"

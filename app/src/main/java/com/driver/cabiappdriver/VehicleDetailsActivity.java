@@ -202,6 +202,7 @@ public class VehicleDetailsActivity extends BaseActivity implements View.OnClick
         map.put("service_types", serviceTypesToCsv());
         map.put(Constants.TAG_AMENITITES, "" + listToJSONArray());
         map.put(Constants.TAG_VEHICLE_NUMBER, detailsBinding.vehicleNumber.getText().toString());
+        map.put("registration_plate", detailsBinding.vehicleNumber.getText().toString().trim());
         map.put("vehicle_chasis_number", detailsBinding.vehicleChassisNumber.getText().toString().trim());
         map.put("vehicle_registration_date", detailsBinding.vehicleRegistrationDate.getText().toString().trim());
         map.put("licence_category", detailsBinding.driverLicenceCategory.getText().toString().trim());
@@ -308,7 +309,8 @@ public class VehicleDetailsActivity extends BaseActivity implements View.OnClick
 
     private void fillVehicleDetails(VehicleData vehicleData) {
         setTextIfPresent(detailsBinding.vehicleName, vehicleData.vehicle_name);
-        setTextIfPresent(detailsBinding.vehicleNumber, vehicleData.vehicle_number);
+        setTextIfPresent(detailsBinding.vehicleNumber,
+                hasText(vehicleData.registration_plate) ? vehicleData.registration_plate : vehicleData.vehicle_number);
         setTextIfPresent(detailsBinding.vehicleChassisNumber, vehicleData.vehicle_chasis_number);
         setTextIfPresent(detailsBinding.vehicleRegistrationDate, vehicleData.vehicle_registration_date);
         setTextIfPresent(detailsBinding.driverLicenceCategory, vehicleData.licence_category);

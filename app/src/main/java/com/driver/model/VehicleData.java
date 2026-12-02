@@ -37,6 +37,9 @@ public class VehicleData {
     @SerializedName("vehicle_number")
     public String vehicle_number;
 
+    @SerializedName("registration_plate")
+    public String registration_plate;
+
     @SerializedName("vehicle_chasis_number") public String vehicle_chasis_number;
     @SerializedName("vehicle_registration_date") public String vehicle_registration_date;
     @SerializedName("licence_category") public String licence_category;
